@@ -96,28 +96,28 @@ function CounterItem({
 export default function CounterStats() {
   const stats = [
     {
-      target: 800,
+      target: 900,
       label: "دانش آموختگان",
       prefix: "+",
       icon: <GraduationCap className="w-8 h-8 text-blue-600" />,
       bgColor: "#EFF6FF",
     },
     {
-      target: 420,
+      target: 500,
       label: "کلاس‌های حضوری",
       suffix: "جلسه",
       icon: <Users className="w-8 h-8 text-green-600" />,
       bgColor: "#F0FDF4",
     },
     {
-      target: 70,
+      target: 150,
       label: "دوره‌های مجازی",
       suffix: "جلسه",
       icon: <Laptop className="w-8 h-8 text-cyan-600" />,
       bgColor: "#ECFEFF",
     },
     {
-      target: 25,
+      target: 20,
       label: "تعداد اساتید مجموعه",
       suffix: "",
       icon: <BookOpen className="w-8 h-8 text-amber-600" />,

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Image, { StaticImageData } from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useScroll, useTransform, useSpring } from "framer-motion";
-import logotype from "./../../../public/image/logo-type-removebg-preview.png";
+import logotype from "./../../../public/image/about/logo-type-removebg-preview.png";
 
 interface HeroLogoProps {
   logo: StaticImageData;

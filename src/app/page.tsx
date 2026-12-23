@@ -317,14 +317,7 @@ export default function Home() {
     <div className="relative min-h-screen flex flex-col">
       {isPWA ? <PWAAppHome /> : <ExistingWebsiteHome />}
 
-     {/* دکمه شناور دایره‌ای شکل راهنما (انتقال به صفحه کنفرانس) */}
-      <button
-        onClick={() => router.push("/conference-showcase")} 
-        className="fixed bottom-5 left-5 z-50 w-12 h-12 bg-blue-600 hover:bg-blue-700 text-white rounded-full shadow-lg flex items-center justify-center transition-all duration-300 hover:scale-110 focus:outline-none focus:ring-4 focus:ring-blue-300"
-        title="ویترین همایش و راهنما"
-      >
-        <HelpCircle className="w-6 h-6" />
-      </button>
+     
     </div>
   );
 }

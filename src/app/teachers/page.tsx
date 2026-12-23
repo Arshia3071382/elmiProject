@@ -1,17 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   BookOpen,
   Award,
-  Mail,
   ExternalLink,
-  ChevronLeft,
   GraduationCap,
   Tag,
-  Smile,
+  ChevronLeft,
 } from "lucide-react";
 import Container from "@/component/Container";
 import Image from "next/image";
@@ -62,8 +59,9 @@ export default function TeachersSection() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch teachers
   useEffect(() => {
+    const controller = new AbortController();
+
     const fetchTeachers = async () => {
       try {
         setLoading(true);
@@ -71,6 +69,7 @@ export default function TeachersSection() {
         const response = await fetch("/api/teachers", {
           method: "GET",
           cache: "no-store",
+          signal: controller.signal,
         });
         if (!response.ok) {
           throw new Error(`خطا در دریافت اطلاعات اساتید: ${response.status}`);
@@ -110,55 +109,52 @@ export default function TeachersSection() {
         );
         setTeachers(formattedTeachers);
       } catch (err) {
+        if ((err as Error).name === "AbortError") return;
         console.error("Error fetching teachers:", err);
         setError(
           err instanceof Error ? err.message : "خطا در دریافت اطلاعات اساتید",
         );
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
+
     fetchTeachers();
+    return () => controller.abort();
   }, []);
 
+  useEffect(() => {
+    if (!selectedTeacher) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSelectedTeacher(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedTeacher]);
+
   return (
-    <section dir="rtl">
+    <section dir="rtl" id="teachers" className="py-16 sm:py-24">
       <Container>
         {/* Header */}
-        <div className="text-center mt-10 sm:mt-30 mb-12">
-          <motion.div
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-100 text-[var(--color-secondary)] text-xs font-['iranBold'] mb-3"
-          >
+        <div className="text-center mb-12">
+          <span className="inline-flex items-center px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200/80 text-teal-700 text-xs font-['iranBold'] mb-3">
             کادر علمی و استادان
-          </motion.div>
-          <motion.h2
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.05 }}
-            className="text-2xl sm:text-3xl font-['iranBold'] text-[var(--color-primary)] tracking-tight mb-2"
-          >
+          </span>
+          <h2 className="text-2xl sm:text-3xl font-['iranBold'] text-slate-900 mb-2">
             معرفی اساتید و دبیران
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.1 }}
-            className="text-xs sm:text-sm text-[var(--color-text-secondary)]"
-          >
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600">
             بهره‌گیری از دانش برترین اساتید و متخصصین علمی
-          </motion.p>
+          </p>
         </div>
 
         {/* Loading */}
         {loading && (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-10 h-10 rounded-full border-4 border-blue-100 border-t-blue-600 animate-spin mb-4" />
-            <p className="text-sm text-[var(--color-text-secondary)] font-['iranSans-r']">
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="w-9 h-9 rounded-full border-4 border-teal-100 border-t-cyan-600 animate-spin mb-3" />
+            <p className="text-sm text-slate-600 font-['iranSans-r']">
               در حال دریافت اطلاعات اساتید...
             </p>
           </div>
@@ -166,29 +162,27 @@ export default function TeachersSection() {
 
         {/* Error */}
         {!loading && error && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-14 h-14 rounded-full bg-red-50 border border-red-100 flex items-center justify-center mb-4">
-              <X className="w-6 h-6 text-red-500" />
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 flex items-center justify-center mb-3">
+              <X className="w-5 h-5 text-rose-500" />
             </div>
-            <h3 className="text-base font-['iranBold'] text-red-600 mb-2">
+            <h3 className="text-base font-['iranBold'] text-rose-700 mb-1">
               دریافت اطلاعات با خطا مواجه شد
             </h3>
-            <p className="text-xs text-[var(--color-text-secondary)] max-w-md">
-              {error}
-            </p>
+            <p className="text-xs text-slate-600 max-w-md">{error}</p>
           </div>
         )}
 
         {/* Empty */}
         {!loading && !error && teachers.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-16 h-16 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mb-5">
-              <GraduationCap className="w-7 h-7 text-blue-500" />
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="w-14 h-14 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mb-4">
+              <GraduationCap className="w-6 h-6 text-emerald-600" />
             </div>
-            <h3 className="text-lg font-['iranBold'] text-[var(--color-primary)] mb-2">
+            <h3 className="text-lg font-['iranBold'] text-slate-900 mb-1">
               هنوز استادی برای نمایش ثبت نشده است
             </h3>
-            <p className="text-xs sm:text-sm text-[var(--color-text-secondary)]">
+            <p className="text-xs sm:text-sm text-slate-600">
               به زودی اساتید گرانقدر به این بخش اضافه خواهند شد.
             </p>
           </div>
@@ -196,339 +190,308 @@ export default function TeachersSection() {
 
         {/* Teachers Grid */}
         {!loading && !error && teachers.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-10">
-            {teachers.map((teacher, index) => (
-              <motion.div
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+            {teachers.map((teacher) => (
+              <article
                 key={teacher.id}
-                initial={{ opacity: 0, y: 25 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: index * 0.1 }}
-                className="group flex flex-col items-center text-center p-7 rounded-[2.2rem] bg-[#f8fafc]/90 backdrop-blur-2xl border-2 border-blue-200/80 shadow-2xl shadow-indigo-950/10 hover:border-blue-400 hover:shadow-blue-500/20 hover:-translate-y-3 transition-all duration-300 relative"
+                className="group relative flex flex-col overflow-hidden rounded-[2rem] bg-white border border-emerald-100 shadow-sm hover:shadow-xl hover:shadow-cyan-900/10 hover:border-cyan-300 hover:-translate-y-1.5 transition-all duration-300"
               >
-                {/* Avatar */}
-                <div className="relative w-36 h-36 mb-6 flex items-center justify-center">
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{
-                      duration: 8,
-                      repeat: Infinity,
-                      ease: "linear",
-                    }}
-                    className="absolute inset-0 rounded-full p-1"
-                    style={{
-                      background:
-                        "conic-gradient(from 0deg, var(--color-secondary) 0deg 90deg, transparent 90deg 180deg, var(--color-accent) 180deg 270deg, transparent 270deg 360deg)",
-                    }}
-                  />
-                  <motion.div
-                    animate={{ rotate: -360 }}
-                    transition={{
-                      duration: 12,
-                      repeat: Infinity,
-                      ease: "linear",
-                    }}
-                    className="absolute -inset-1.5 rounded-full p-0.5 opacity-60"
-                    style={{
-                      background:
-                        "conic-gradient(from 90deg, var(--color-success) 0deg 60deg, transparent 60deg 180deg, var(--color-primary) 180deg 240deg, transparent 240deg 360deg)",
-                    }}
-                  />
-                  <div className="relative w-[136px] h-[136px] rounded-full overflow-hidden bg-slate-100 border-4 border-white shadow-md">
-                    <img
-                      src={teacher.avatar || "/default-avatar.png"}
-                      alt={teacher.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      onError={(event) => {
-                        const image = event.currentTarget;
-                        if (image.src.endsWith("/default-avatar.png")) return;
-                        image.src = "/default-avatar.png";
-                      }}
-                    />
+                {/* نوار و هاله رنگی بالای کارت */}
+                <div className="relative pt-6 px-6 pb-4 bg-gradient-to-b from-emerald-50/80 via-cyan-50/40 to-white">
+                  <div className="relative mx-auto w-36 h-44 rounded-3xl p-[2.5px] bg-gradient-to-br from-emerald-300 via-teal-400 to-cyan-500 shadow-md shadow-cyan-500/15 group-hover:shadow-cyan-500/25 transition-shadow duration-300">
+                    <div className="relative w-full h-full rounded-[21px] overflow-hidden bg-slate-100">
+                      <img
+                        src={teacher.avatar || "/default-avatar.png"}
+                        alt={teacher.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                        onError={(event) => {
+                          const image = event.currentTarget;
+                          if (image.src.endsWith("/default-avatar.png")) return;
+                          image.src = "/default-avatar.png";
+                        }}
+                      />
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-slate-900/35 to-transparent" />
+                      {teacher.experienceYears > 0 && (
+                        <span className="absolute bottom-2 right-2 px-2.5 py-0.5 rounded-full bg-white/95 text-teal-800 text-[10px] font-['iranBold'] shadow-sm">
+                          {teacher.experienceYears} سال سابقه
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                {/* Name */}
-                <h3 className="text-lg font-['iranBold'] text-[var(--color-text-primary)] mb-1.5">
-                  {teacher.name}
-                </h3>
+                {/* اطلاعات دبیر */}
+                <div className="flex flex-1 flex-col items-center text-center px-6 pb-6 pt-1">
+                  <h3 className="text-lg font-['iranBold'] text-slate-900 mb-1">
+                    {teacher.name}
+                  </h3>
 
-                {/* Subject */}
-                {teacher.subject && (
-                  <p className="text-xs text-[var(--color-text-secondary)] mb-6 bg-white/90 backdrop-blur-md px-3.5 py-1 rounded-full border border-blue-100 shadow-sm">
-                    {teacher.subject}
-                  </p>
-                )}
+                  {teacher.role && (
+                    <p className="text-xs text-slate-500 mb-3">
+                      {teacher.role}
+                    </p>
+                  )}
 
-                {/* Details button */}
-                <button
-                  onClick={() => setSelectedTeacher(teacher)}
-                  className="w-full py-3 px-4 rounded-2xl bg-white hover:bg-[var(--color-secondary)] text-[var(--color-primary)] hover:text-white border border-blue-200 shadow-md hover:shadow-lg font-['iranBold'] text-xs transition-all duration-300 flex items-center justify-center gap-2 group/btn"
-                >
-                  <span>اطلاعات تکمیلی</span>
-                </button>
-              </motion.div>
+                  {teacher.subject && (
+                    <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 text-xs font-['iranBold'] mb-5">
+                      {teacher.subject}
+                    </span>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTeacher(teacher)}
+                    className="mt-auto w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-teal-600 to-cyan-600 hover:from-teal-700 hover:to-cyan-700 text-white font-['iranBold'] text-xs shadow-sm shadow-cyan-700/15 transition-all duration-200 cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <span>اطلاعات تکمیلی</span>
+                    <ChevronLeft className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5" />
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         )}
 
         {/* Modal */}
-        <AnimatePresence>
-          {selectedTeacher && (
-            <div className="fixed inset-0 z-[110] flex items-center justify-center p-4">
-              {/* Backdrop */}
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
+        {selectedTeacher && (
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center p-4"
+            role="dialog"
+            aria-modal="true"
+          >
+            <div
+              onClick={() => setSelectedTeacher(null)}
+              className="absolute inset-0 bg-slate-900/45"
+            />
+
+            <div
+              dir="rtl"
+              className="relative w-full max-w-xl bg-white border border-teal-100 rounded-3xl shadow-xl overflow-hidden z-10 max-h-[88vh] flex flex-col font-['iranSans-r']"
+            >
+              <button
+                type="button"
                 onClick={() => setSelectedTeacher(null)}
-                className="absolute inset-0 bg-slate-900/60 backdrop-blur-xl"
-              />
-
-              {/* Modal content */}
-              <motion.div
-                dir="rtl"
-                initial={{ opacity: 0, scale: 0.95, y: 15 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                transition={{ type: "spring", stiffness: 350, damping: 30 }}
-                className="relative w-full max-w-xl bg-[#f8fafc]/95 backdrop-blur-3xl border-2 border-blue-200 rounded-[2.55rem] shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col font-['iranSans-r']"
+                className="absolute top-4 left-4 z-20 p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                aria-label="بستن"
               >
-                {/* Close button */}
-                <button
-                  onClick={() => setSelectedTeacher(null)}
-                  className="absolute top-4 left-4 z-20 p-2 rounded-xl bg-slate-200/80 hover:bg-slate-300 text-[var(--color-text-secondary)] transition-colors"
-                  aria-label="بستن"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <X className="w-4 h-4" />
+              </button>
 
-                {/* Modal Header */}
-                <div className="p-6 bg-white/60 backdrop-blur-md border-b border-blue-100 flex items-center gap-4">
-                  <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-white shadow shrink-0">
-                    <img
-                      src={selectedTeacher.avatar || "/default-avatar.png"}
-                      alt={selectedTeacher.name}
-                      className="w-full h-full object-cover"
-                      onError={(event) => {
-                        const image = event.currentTarget;
-                        if (image.src.endsWith("/default-avatar.png")) return;
-                        image.src = "/default-avatar.png";
-                      }}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    {selectedTeacher.subject && (
-                      <span className="inline-block px-2.5 py-0.5 rounded-md bg-blue-100 text-[var(--color-secondary)] text-[10px] font-['iranBold'] mb-1">
-                        {selectedTeacher.subject}
-                      </span>
-                    )}
-                    <h3 className="text-xl font-['iranBold'] text-[var(--color-primary)] truncate">
-                      {selectedTeacher.name}
-                    </h3>
-                    {selectedTeacher.role && (
-                      <p className="text-xs text-[var(--color-text-secondary)]">
-                        {selectedTeacher.role}
-                      </p>
-                    )}
-                  </div>
+              {/* Header */}
+              <div className="p-6 bg-gradient-to-l from-emerald-50/80 via-white to-cyan-50/80 border-b border-slate-100 flex items-center gap-4">
+                <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-cyan-200 bg-slate-100 shrink-0">
+                  <img
+                    src={selectedTeacher.avatar || "/default-avatar.png"}
+                    alt={selectedTeacher.name}
+                    className="w-full h-full object-cover"
+                    onError={(event) => {
+                      const image = event.currentTarget;
+                      if (image.src.endsWith("/default-avatar.png")) return;
+                      image.src = "/default-avatar.png";
+                    }}
+                  />
                 </div>
-
-                {/* Modal Content */}
-                <div className="p-6 space-y-5 overflow-y-auto">
-                  {/* Bio */}
-                  {selectedTeacher.bio && (
-                    <div>
-                      <h4 className="text-xs font-['iranBold'] text-[var(--color-primary)] mb-1.5">
-                        توضیحات و بیوگرافی
-                      </h4>
-                      <p className="text-xs sm:text-sm text-[var(--color-text-secondary)] leading-relaxed bg-white p-3.5 rounded-2xl border border-blue-100 shadow-sm">
-                        {selectedTeacher.bio}
-                      </p>
-                    </div>
+                <div className="min-w-0">
+                  {selectedTeacher.subject && (
+                    <span className="inline-block px-2.5 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-800 text-[10px] font-['iranBold'] mb-1">
+                      {selectedTeacher.subject}
+                    </span>
                   )}
+                  <h3 className="text-xl font-['iranBold'] text-slate-900 truncate">
+                    {selectedTeacher.name}
+                  </h3>
+                  {selectedTeacher.role && (
+                    <p className="text-xs text-slate-500">
+                      {selectedTeacher.role}
+                    </p>
+                  )}
+                </div>
+              </div>
 
-                  {/* Education */}
-                  {selectedTeacher.education && (
-                    <div className="flex items-center gap-3 p-3 rounded-xl bg-violet-50/80 border border-violet-100">
-                      <GraduationCap className="w-5 h-5 text-violet-600 shrink-0" />
-                      <div>
-                        <div className="text-[10px] text-violet-600 font-['iranBold'] mb-0.5">
-                          مدرک تحصیلی
-                        </div>
-                        <div className="text-xs font-['iranBold'] text-[var(--color-primary)]">
-                          {selectedTeacher.education}
-                        </div>
+              {/* Body */}
+              <div className="p-6 space-y-5 overflow-y-auto">
+                {selectedTeacher.bio && (
+                  <div>
+                    <h4 className="text-xs font-['iranBold'] text-slate-800 mb-1.5">
+                      توضیحات و بیوگرافی
+                    </h4>
+                    <p className="text-xs sm:text-sm text-slate-600 leading-relaxed bg-slate-50/80 p-3.5 rounded-2xl border border-slate-100">
+                      {selectedTeacher.bio}
+                    </p>
+                  </div>
+                )}
+
+                {selectedTeacher.education && (
+                  <div className="flex items-center gap-3 p-3 rounded-2xl bg-cyan-50/70 border border-cyan-100">
+                    <GraduationCap className="w-5 h-5 text-cyan-700 shrink-0" />
+                    <div>
+                      <div className="text-[10px] text-cyan-700 font-['iranBold'] mb-0.5">
+                        مدرک تحصیلی
+                      </div>
+                      <div className="text-xs font-['iranBold'] text-slate-900">
+                        {selectedTeacher.education}
                       </div>
                     </div>
-                  )}
+                  </div>
+                )}
 
-                  {/* Stats */}
-                  {(selectedTeacher.articlesCount > 0 ||
-                    selectedTeacher.experienceYears > 0) && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {selectedTeacher.articlesCount > 0 && (
-                        <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50/80 border border-blue-100">
-                          <BookOpen className="w-5 h-5 text-[var(--color-secondary)] shrink-0" />
-                          <div>
-                            <div className="text-sm font-['iranBold'] text-[var(--color-primary)]">
-                              {selectedTeacher.articlesCount}
-                            </div>
-                            <div className="text-[10px] text-[var(--color-text-secondary)]">
-                              مقاله منتشر شده
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      {selectedTeacher.experienceYears > 0 && (
-                        <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50/80 border border-emerald-100">
-                          <GraduationCap className="w-5 h-5 text-[var(--color-success)] shrink-0" />
-                          <div>
-                            <div className="text-sm font-['iranBold'] text-[var(--color-primary)]">
-                              {selectedTeacher.experienceYears}
-                            </div>
-                            <div className="text-[10px] text-[var(--color-text-secondary)]">
-                              سال سابقه تدریس
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Teaching Sample */}
-                  {selectedTeacher.teachingSampleUrl && (
-                    <a
-                      href={selectedTeacher.teachingSampleUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-red-50/90 border border-red-100 hover:bg-red-100 hover:border-red-200 transition-all group"
-                    >
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-white text-white flex items-center justify-center shadow-sm">
-                          <Image
-                            src={aparat}
-                            alt="aparatLogo"
-                            className="w-8 h-8 object-contain"
-                          />
-                        </div>
+                {(selectedTeacher.articlesCount > 0 ||
+                  selectedTeacher.experienceYears > 0) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {selectedTeacher.articlesCount > 0 && (
+                      <div className="flex items-center gap-3 p-3 rounded-2xl bg-emerald-50/70 border border-emerald-100">
+                        <BookOpen className="w-5 h-5 text-emerald-700 shrink-0" />
                         <div>
-                          <div className="text-sm font-['iranBold'] text-red-700">
-                            مشاهده نمونه تدریس
+                          <div className="text-sm font-['iranBold'] text-slate-900">
+                            {selectedTeacher.articlesCount}
                           </div>
-                          <div className="text-[10px] text-red-500 mt-0.5">
-                            مشاهده ویدئوی تدریس استاد در آپارات
+                          <div className="text-[10px] text-slate-600">
+                            مقاله منتشر شده
                           </div>
                         </div>
                       </div>
-                      <ExternalLink className="w-4 h-4 text-red-500 group-hover:-translate-x-1 transition-transform" />
-                    </a>
-                  )}
-
-                  {/* Courses */}
-                  {selectedTeacher.courses.length > 0 && (
-                    <div>
-                      <h4 className="flex items-center gap-1.5 text-xs font-['iranBold'] text-[var(--color-primary)] mb-3">
-                        <BookOpen className="w-4 h-4 text-[var(--color-secondary)]" />
-                        <span>دوره‌های آموزشی</span>
-                      </h4>
-                      <div className="space-y-2">
-                        {selectedTeacher.courses.map((course, index) => (
-                          <div
-                            key={`${course.title}-${index}`}
-                            className="flex items-center justify-between gap-3 p-3 rounded-xl bg-white border border-blue-100 shadow-sm"
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <BookOpen className="w-4 h-4 text-[var(--color-secondary)] shrink-0" />
-                              <span className="text-xs font-['iranBold'] text-[var(--color-primary)] truncate">
-                                {course.title}
-                              </span>
-                            </div>
-                            <a
-                              href={course.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="shrink-0 px-3 py-1.5 rounded-lg bg-[var(--color-secondary)] hover:bg-[var(--color-primary)] text-white text-[10px] font-['iranBold'] transition-colors flex items-center gap-1"
-                            >
-                              <span>مشاهده دوره</span>
-                              <ExternalLink className="w-3 h-3" />
-                            </a>
+                    )}
+                    {selectedTeacher.experienceYears > 0 && (
+                      <div className="flex items-center gap-3 p-3 rounded-2xl bg-teal-50/70 border border-teal-100">
+                        <GraduationCap className="w-5 h-5 text-teal-700 shrink-0" />
+                        <div>
+                          <div className="text-sm font-['iranBold'] text-slate-900">
+                            {selectedTeacher.experienceYears}
                           </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Topics */}
-                  {selectedTeacher.recentTopics.length > 0 && (
-                    <div>
-                      <h4 className="text-xs font-['iranBold'] text-[var(--color-primary)] mb-2 flex items-center gap-1.5">
-                        <Tag className="w-4 h-4 text-[var(--color-secondary)]" />
-                        <span>حوزه‌های تخصصی و پژوهشی</span>
-                      </h4>
-                      <div className="flex flex-wrap gap-1.5">
-                        {selectedTeacher.recentTopics.map((topic, index) => (
-                          <span
-                            key={index}
-                            className="px-3 py-1 rounded-lg bg-white border border-blue-100 text-xs text-[var(--color-text-secondary)] font-['iranBold'] shadow-sm"
-                          >
-                            {topic}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Achievements */}
-                  {selectedTeacher.achievements.length > 0 && (
-                    <div>
-                      <h4 className="text-xs font-['iranBold'] text-[var(--color-primary)] mb-2 flex items-center gap-1.5">
-                        <Award className="w-4 h-4 text-amber-500" />
-                        <span>افتخارات و سوابق</span>
-                      </h4>
-                      <div className="space-y-1.5">
-                        {selectedTeacher.achievements.map((item, index) => (
-                          <div
-                            key={index}
-                            className="flex items-center gap-2 text-xs text-[var(--color-text-primary)] bg-white p-2.5 rounded-xl border border-blue-100 shadow-sm"
-                          >
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-secondary)] shrink-0" />
-                            <span>{item}</span>
+                          <div className="text-[10px] text-slate-600">
+                            سال سابقه تدریس
                           </div>
-                        ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
-
-                  {/* Student Satisfaction */}
-                  <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50/90 border border-emerald-100">
-                    <span className="text-sm font-['iranBold'] text-emerald-700">
-                      میزان رضایت دانش‌آموزان:
-                    </span>
-                    <span
-                      className="text-2xl leading-none"
-                      role="img"
-                      aria-label="رضایت بالا"
-                    >
-                      😊
-                    </span>
+                    )}
                   </div>
-                </div>
+                )}
 
-                {/* Modal Footer */}
-                <div className="p-4 bg-white/60 backdrop-blur-md border-t border-blue-100">
-                  <button
-                    onClick={() => setSelectedTeacher(null)}
-                    className="w-full py-2.5 rounded-xl bg-[var(--color-secondary)] hover:bg-[var(--color-primary)] text-white font-['iranBold'] text-xs transition-colors flex items-center justify-center gap-2"
+                {selectedTeacher.teachingSampleUrl && (
+                  <a
+                    href={selectedTeacher.teachingSampleUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between gap-3 p-4 rounded-2xl bg-rose-50/70 border border-rose-100 hover:bg-rose-50 transition-colors group"
                   >
-                    <X className="w-4 h-4" />
-                    <span>بستن جزئیات</span>
-                  </button>
+                    <div className="flex items-center gap-3">
+                      <div className="w-11 h-11 rounded-xl bg-white flex items-center justify-center border border-rose-100">
+                        <Image
+                          src={aparat}
+                          alt="aparatLogo"
+                          className="w-7 h-7 object-contain"
+                        />
+                      </div>
+                      <div>
+                        <div className="text-sm font-['iranBold'] text-rose-800">
+                          مشاهده نمونه تدریس
+                        </div>
+                        <div className="text-[10px] text-rose-600 mt-0.5">
+                          مشاهده ویدئوی تدریس استاد در آپارات
+                        </div>
+                      </div>
+                    </div>
+                    <ExternalLink className="w-4 h-4 text-rose-600 group-hover:-translate-x-1 transition-transform" />
+                  </a>
+                )}
+
+                {selectedTeacher.courses.length > 0 && (
+                  <div>
+                    <h4 className="flex items-center gap-1.5 text-xs font-['iranBold'] text-slate-800 mb-2.5">
+                      <BookOpen className="w-4 h-4 text-cyan-700" />
+                      <span>دوره‌های آموزشی</span>
+                    </h4>
+                    <div className="space-y-2">
+                      {selectedTeacher.courses.map((course, index) => (
+                        <div
+                          key={`${course.title}-${index}`}
+                          className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50/80 border border-slate-100"
+                        >
+                          <span className="text-xs font-['iranBold'] text-slate-900 truncate">
+                            {course.title}
+                          </span>
+                          <a
+                            href={course.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="shrink-0 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-cyan-700 text-white text-[10px] font-['iranBold'] transition-colors flex items-center gap-1"
+                          >
+                            <span>مشاهده دوره</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedTeacher.recentTopics.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-['iranBold'] text-slate-800 mb-2 flex items-center gap-1.5">
+                      <Tag className="w-4 h-4 text-teal-700" />
+                      <span>حوزه‌های تخصصی و پژوهشی</span>
+                    </h4>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selectedTeacher.recentTopics.map((topic, index) => (
+                        <span
+                          key={index}
+                          className="px-3 py-1 rounded-full bg-emerald-50/80 border border-emerald-200/70 text-xs text-emerald-900 font-['iranBold']"
+                        >
+                          {topic}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {selectedTeacher.achievements.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-['iranBold'] text-slate-800 mb-2 flex items-center gap-1.5">
+                      <Award className="w-4 h-4 text-amber-600" />
+                      <span>افتخارات و سوابق</span>
+                    </h4>
+                    <div className="space-y-1.5">
+                      {selectedTeacher.achievements.map((item, index) => (
+                        <div
+                          key={index}
+                          className="flex items-center gap-2 text-xs text-slate-700 bg-slate-50/80 p-2.5 rounded-xl border border-slate-100"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-cyan-600 shrink-0" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-50 border border-emerald-200/70">
+                  <span className="text-sm font-['iranBold'] text-emerald-800">
+                    میزان رضایت دانش‌آموزان:
+                  </span>
+                  <span
+                    className="text-2xl leading-none"
+                    role="img"
+                    aria-label="رضایت بالا"
+                  >
+                    😊
+                  </span>
                 </div>
-              </motion.div>
+              </div>
+
+              {/* Footer */}
+              <div className="p-4 bg-slate-50/80 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTeacher(null)}
+                  className="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-cyan-700 text-white font-['iranBold'] text-xs transition-colors cursor-pointer"
+                >
+                  بستن جزئیات
+                </button>
+              </div>
             </div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
       </Container>
     </section>
   );
