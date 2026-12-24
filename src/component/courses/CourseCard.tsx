@@ -12,6 +12,7 @@ interface Category {
 interface Course {
   _id: string;
   name: string;
+  slug?: string;
   category: Category;
   teacher?: string; 
   duration?: string;
@@ -56,7 +57,7 @@ export default function CourseCard({
       onHoverEnd={onHoverEnd}
       className="group animate-none"
     >
-      <Link href={`/courses/${course._id}`} className="block">
+      <Link href={`/courses/${course.slug || course._id}`} className="block">
         <div
           className="bg-white rounded-xl overflow-hidden transition-all duration-300 hover:shadow-lg relative"
           style={{

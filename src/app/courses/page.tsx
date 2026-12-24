@@ -18,6 +18,7 @@ export interface Category {
 export interface ICourse {
   _id: string;
   name: string;
+  slug?: string;
   category: Category;
   teacher?: string;
   duration?: string;

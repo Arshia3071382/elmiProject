@@ -6,6 +6,13 @@ const CourseSchema = new mongoose.Schema({
     required: [true, "نام دوره الزامی است"],
     trim: true,
   },
+  slug: {
+    type: String,
+    trim: true,
+    unique: true,
+    sparse: true, // برای اینکه دوره‌های قدیمی بدون اسلاگ خطا ندهند
+    index: true,
+  },
   category: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Category",
@@ -13,7 +20,7 @@ const CourseSchema = new mongoose.Schema({
   },
   teacher: {
     type: String,
-    default: "", 
+    default: "",
     trim: true,
   },
   description: {
@@ -26,7 +33,7 @@ const CourseSchema = new mongoose.Schema({
   },
   videoUrl: {
     type: String,
-    default: "", 
+    default: "",
   },
   createdAt: {
     type: Date,

@@ -1,8 +1,7 @@
-// مسیر فایل: داخل کامپوننت‌های مدیریت یا ادمین
 "use client";
 
 import React, { useState } from "react";
-import { Plus, Clock, Video, X, Check } from "lucide-react";
+import { Plus, Clock, Video, X, Check, Link2 } from "lucide-react";
 
 interface Category {
   _id: string;
@@ -24,12 +23,12 @@ export default function AddCourseForm({
   onAddCourse,
 }: AddCourseFormProps) {
   const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
   const [duration, setDuration] = useState("");
   const [videoUrl, setVideoUrl] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // ۱. مدیریت لیست اساتید دیتابیس/داخلی فرانت‌اند
   const [teachersList, setTeachersList] = useState<string[]>([
     "آقای مختاری",
     "آقای گودرزی",
@@ -38,11 +37,9 @@ export default function AddCourseForm({
   const [newTeacherName, setNewTeacherName] = useState("");
   const [showAddTeacherInput, setShowAddTeacherInput] = useState(false);
 
-  // ۲. مدیریت اساتید انتخاب شده برای دوره (تا حداکثر ۳ نفر)
   const [selectedTeachers, setSelectedTeachers] = useState<string[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
-  // افزودن استاد جدید به کل لیست کشویی
   const handleAddNewTeacher = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = newTeacherName.trim();
@@ -53,7 +50,6 @@ export default function AddCourseForm({
     }
   };
 
-  // انتخاب یا لغو انتخاب استاد در منوی کشویی
   const toggleTeacherSelection = (teacherName: string) => {
     if (selectedTeachers.includes(teacherName)) {
       setSelectedTeachers(selectedTeachers.filter((t) => t !== teacherName));
@@ -80,13 +76,13 @@ export default function AddCourseForm({
       }
     }
 
-    // ادغام نام اساتید انتخاب شده با کاما برای ارسال به دیتابیس
     const finalTeachers = selectedTeachers.join(" - ");
 
     const formData = new FormData();
     formData.append("name", name.trim());
-    formData.append("categoryId", selectedCategory); // ثبت فیلد دسته‌بندی
-    formData.append("teacher", finalTeachers || "بدون استاد"); 
+    formData.append("slug", slug.trim());
+    formData.append("categoryId", selectedCategory);
+    formData.append("teacher", finalTeachers || "بدون استاد");
     formData.append("description", description.trim());
     formData.append("duration", duration.trim());
     formData.append("videoUrl", finalVideoUrl);
@@ -96,6 +92,7 @@ export default function AddCourseForm({
 
     if (success) {
       setName("");
+      setSlug("");
       setSelectedTeachers([]);
       setDescription("");
       setDuration("");
@@ -115,35 +112,34 @@ export default function AddCourseForm({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* ردیف اول: نام دوره، انتخاب گروه و مدیریت اساتید */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Course Name */}
           <div>
             <label className="block text-xs font-bold text-gray-500 mb-2">نام دوره</label>
-            <input 
-              type="text" 
-              required 
-              value={name} 
-              onChange={(e) => setName(e.target.value)} 
-              placeholder="مثال: آموزش پیشرفته هوش مصنوعی" 
-              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50" 
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="مثال: آموزش پیشرفته هوش مصنوعی"
+              className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
             />
           </div>
 
-          {/* Category Select */}
           <div>
             <label className="block text-xs font-bold text-gray-500 mb-2">انتخاب گروه آموزشی</label>
-            <select 
-              value={selectedCategory} 
-              onChange={(e) => onCategoryChange(e.target.value)} 
+            <select
+              value={selectedCategory}
+              onChange={(e) => onCategoryChange(e.target.value)}
               className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
             >
               <option value="">یک گروه انتخاب کنید</option>
               {categories.map((cat) => (
-                <option key={cat._id} value={cat._id}>{cat.name}</option>
+                <option key={cat._id} value={cat._id}>
+                  {cat.name}
+                </option>
               ))}
             </select>
           </div>
 
-          {/* Custom Multiple Teacher Dropdown */}
           <div className="relative">
             <div className="flex justify-between items-center mb-2">
               <label className="block text-xs font-bold text-gray-500">اساتید دوره (حداکثر ۳ نفر)</label>
@@ -156,7 +152,6 @@ export default function AddCourseForm({
               </button>
             </div>
 
-            {/* بخش پاپ‌آپ افزودن استاد جدید */}
             {showAddTeacherInput && (
               <div className="absolute z-30 bottom-full mb-2 left-0 right-0 bg-white p-3 rounded-xl border border-gray-200 shadow-xl space-y-2">
                 <p className="text-xs font-bold text-gray-600">افزودن استاد جدید به سیستم:</p>
@@ -179,9 +174,8 @@ export default function AddCourseForm({
               </div>
             )}
 
-            {/* باکس کشویی اساتید */}
             <div className="relative">
-              <div 
+              <div
                 onClick={() => setIsDropdownOpen(!isDropdownOpen)}
                 className="w-full min-h-[46px] border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50/50 cursor-pointer flex flex-wrap gap-1.5 items-center justify-between"
               >
@@ -190,17 +184,17 @@ export default function AddCourseForm({
                 ) : (
                   <div className="flex flex-wrap gap-1">
                     {selectedTeachers.map((teacher) => (
-                      <span 
-                        key={teacher} 
+                      <span
+                        key={teacher}
                         className="bg-blue-50 text-blue-700 text-xs font-medium px-2 py-1 rounded-lg flex items-center gap-1"
                       >
                         {teacher}
-                        <X 
-                          className="w-3 h-3 hover:text-red-500" 
+                        <X
+                          className="w-3 h-3 hover:text-red-500"
                           onClick={(e) => {
                             e.stopPropagation();
                             toggleTeacherSelection(teacher);
-                          }} 
+                          }}
                         />
                       </span>
                     ))}
@@ -209,7 +203,6 @@ export default function AddCourseForm({
                 <span className="text-gray-400 text-xs">▼</span>
               </div>
 
-              {/* گزینه‌های منوی کشویی */}
               {isDropdownOpen && (
                 <>
                   <div className="fixed inset-0 z-10" onClick={() => setIsDropdownOpen(false)} />
@@ -234,53 +227,75 @@ export default function AddCourseForm({
           </div>
         </div>
 
+        {/* ردیف دوم: اسلاگ (نامک آدرس صفحه) */}
+        <div>
+          <label className="block text-xs font-bold text-gray-500 mb-2">
+            اسلاگ / آدرس کوتاه دوره (اختیاری - مثال: ai-course)
+          </label>
+          <div className="relative">
+            <Link2 className="absolute right-3 top-3.5 w-4 h-4 text-gray-400" />
+            <input
+              type="text"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="ai-course (اگر خالی بماند، از روی نام دوره ساخته می‌شود)"
+              className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50 text-left"
+              dir="ltr"
+            />
+          </div>
+          {slug.trim() && (
+            <p className="text-[11px] text-gray-400 mt-1 text-left" dir="ltr">
+              /courses/{slug.trim().toLowerCase().replace(/\s+/g, "-")}
+            </p>
+          )}
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* Duration */}
           <div className="relative">
             <label className="block text-xs font-bold text-gray-500 mb-2">مدت زمان دوره</label>
             <div className="relative">
               <Clock className="absolute right-3 top-3.5 w-4 h-4 text-gray-400" />
-              <input 
-                type="text" 
-                value={duration} 
-                onChange={(e) => setDuration(e.target.value)} 
-                placeholder="مثال: 12 ساعت" 
-                className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50" 
+              <input
+                type="text"
+                value={duration}
+                onChange={(e) => setDuration(e.target.value)}
+                placeholder="مثال: 12 ساعت"
+                className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
               />
             </div>
           </div>
 
-          {/* Video URL */}
           <div className="relative">
-            <label className="block text-xs font-bold text-gray-500 mb-2">کد امبد یا لینک ویدیو معرفی (آپارات)</label>
+            <label className="block text-xs font-bold text-gray-500 mb-2">
+              کد امبد یا لینک ویدیو معرفی (آپارات)
+            </label>
             <div className="relative">
               <Video className="absolute right-3 top-3.5 w-4 h-4 text-gray-400" />
-              <input 
-                type="text" 
-                value={videoUrl} 
-                onChange={(e) => setVideoUrl(e.target.value)} 
-                placeholder="کد IFrame یا لینک مستقیم ویدیو را وارد کنید" 
-                className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50 text-left" 
-                dir="ltr" 
+              <input
+                type="text"
+                value={videoUrl}
+                onChange={(e) => setVideoUrl(e.target.value)}
+                placeholder="کد IFrame یا لینک مستقیم ویدیو را وارد کنید"
+                className="w-full border border-gray-200 rounded-xl pr-10 pl-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50 text-left"
+                dir="ltr"
               />
             </div>
           </div>
         </div>
 
-        {/* Description */}
         <div>
           <label className="block text-xs font-bold text-gray-500 mb-2">توضیحات دوره</label>
-          <textarea 
-            value={description} 
-            onChange={(e) => setDescription(e.target.value)} 
-            placeholder="توضیحات کلی در مورد سرفصل‌ها و محتوای دوره..." 
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="توضیحات کلی در مورد سرفصل‌ها و محتوای دوره..."
             rows={4}
-            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50" 
+            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-50/50"
           />
         </div>
 
-        <button 
-          type="submit" 
+        <button
+          type="submit"
           disabled={loading}
           className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-xl text-sm transition disabled:opacity-50"
         >

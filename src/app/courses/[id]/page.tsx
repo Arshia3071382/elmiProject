@@ -14,17 +14,27 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-async function getCourseData(id: string) {
-  if (!mongoose.isValidObjectId(id)) return null;
+async function getCourseData(idOrSlug: string) {
+  const decodedParam = decodeURIComponent(idOrSlug).trim();
+  if (!decodedParam) return null;
 
   try {
     await connectToDB();
-    const course = await Course.findById(id).lean();
+
+    // ۱. اول بر اساس slug جستجو کن
+    let course = await Course.findOne({ slug: decodedParam }).lean();
+
+    // ۲. اگر با slug پیدا نشد و فرمت ObjectId معتبر داشت، بر اساس _id جستجو کن
+    if (!course && mongoose.isValidObjectId(decodedParam)) {
+      course = await Course.findById(decodedParam).lean();
+    }
+
     if (!course) return null;
 
     return {
       _id: String(course._id),
       name: course.name || "",
+      slug: course.slug || "",
       teacher: course.teacher || "", // دریافت مدرس
       duration: course.duration || "",
       videoUrl: course.videoUrl || "",
@@ -45,7 +55,7 @@ export default async function CoursePlayerPage({ params }: PageProps) {
 
   if (!course) {
     notFound();
-  } // مرحله ۹ - قرار دادن لاگ قبل از return خروجی صفحه جزئیات دوره
+  }
 
   console.log(
     "Trace [CoursePlayerPage Server Component] - Course data:",
