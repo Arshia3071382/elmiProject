@@ -17,39 +17,29 @@ export default function LayoutShell({ children }: { children: React.ReactNode })
   const router = useRouter()
   const { isPWA, isMounted } = useIsPWA()
   
-  const [hasSeenPreloader, setHasSeenPreloader] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return !!sessionStorage.getItem('hasSeenPreloader')
-    }
-    return false
-  })
+  const [hasSeenPreloader, setHasSeenPreloader] = useState<boolean>(false)
 
-  const [showPwaPreloader, setShowPwaPreloader] = useState<boolean>(() => {
-    if (typeof window !== 'undefined') {
-      return !sessionStorage.getItem('app_preloader_shown_session')
-    }
-    return true
-  })
+  const [showPwaPreloader, setShowPwaPreloader] = useState<boolean>(true)
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false)
-  const [isLoggedIn, setIsLoggedIn] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return Boolean(
-        localStorage.getItem("studentPhone") || 
-        localStorage.getItem("studentNationalId") || 
-        localStorage.getItem("studentToken") || 
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+
+  const [studentName, setStudentName] = useState("دانش‌آموز")
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    setHasSeenPreloader(Boolean(sessionStorage.getItem('hasSeenPreloader')))
+    setShowPwaPreloader(!sessionStorage.getItem('app_preloader_shown_session'))
+    setIsLoggedIn(
+      Boolean(
+        localStorage.getItem("studentPhone") ||
+        localStorage.getItem("studentNationalId") ||
+        localStorage.getItem("studentToken") ||
         localStorage.getItem("token")
       )
-    }
-    return false
-  })
-
-  const [studentName, setStudentName] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return localStorage.getItem("studentName") || "دانش‌آموز"
-    }
-    return "دانش‌آموز"
-  })
+    )
+    setStudentName(localStorage.getItem("studentName") || "دانش‌آموز")
+  }, [])
 
   const [activeTab, setActiveTab] = useState<TabType>('home')
   

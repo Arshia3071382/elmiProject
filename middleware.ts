@@ -44,12 +44,14 @@ export function middleware(request: NextRequest) {
     }
   }
 
-  // محافظت از پنل اساتید
-  if (pathname.startsWith("/teacher")) {
-    if (!teacherToken) {
-      return NextResponse.redirect(new URL("/", request.url));
-    }
+if (
+  pathname === "/teacher" ||
+  (pathname.startsWith("/teacher/") && !pathname.startsWith("/teachers"))
+) {
+  if (!teacherToken) {
+    return NextResponse.redirect(new URL("/", request.url));
   }
+}
 
   // محافظت از پنل دانش‌آموزی
   if (pathname.startsWith("/student")) {
