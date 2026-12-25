@@ -31,6 +31,20 @@ interface CourseCardProps {
   onHoverEnd: () => void;
 }
 
+function safeDecode(value: string): string {
+  let current = value.trim();
+  for (let i = 0; i < 2; i++) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    } catch {
+      break;
+    }
+  }
+  return current.trim();
+}
+
 export default function CourseCard({
   course,
   idx,
@@ -43,18 +57,20 @@ export default function CourseCard({
     ? new Date(course.createdAt).getTime() > clientTime - 7 * 24 * 60 * 60 * 1000
     : false;
 
-  // تفکیک اساتید به آرایه برای نمایش مجزا در کارت
   const teachers =
     course.teacher && course.teacher !== "بدون استاد"
       ? course.teacher.split(" - ")
       : [];
 
-  const categorySlug =
+  const rawCategory =
     course.category && typeof course.category === "object"
-      ? course.category.slug?.trim() || course.category._id
+      ? course.category.slug || course.category._id
       : String(course.category || "all");
 
-  const courseSlug = course.slug?.trim() || course._id;
+  const rawSlug = course.slug || course._id;
+
+  const categorySlug = safeDecode(rawCategory) || "all";
+  const courseSlug = safeDecode(rawSlug) || course._id;
   const courseHref = `/courses/${encodeURIComponent(categorySlug)}/${encodeURIComponent(courseSlug)}`;
 
   return (
@@ -75,7 +91,6 @@ export default function CourseCard({
             border: "1px solid #E5E7EB",
           }}
         >
-          {/* 🎬 بخش بالایی: کاور هوشمند */}
           {course.videoUrl ? (
             <div className="relative h-48 w-full bg-slate-900 overflow-hidden flex items-center justify-center">
               <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 to-slate-800" />
@@ -124,9 +139,7 @@ export default function CourseCard({
             </div>
           )}
 
-          {/* محتوای کارت */}
           <div className="p-4">
-            {/* دسته‌بندی و مدت زمان دوره */}
             <div className="flex items-center justify-between gap-1.5 mb-2.5">
               <div className="flex items-center gap-1.5">
                 <div
@@ -152,7 +165,6 @@ export default function CourseCard({
                 </span>
               </div>
 
-              {/* نمایش مدت زمان دوره */}
               {course.duration && (
                 <div className="flex items-center gap-1 text-gray-400">
                   <Clock className="w-3.5 h-3.5" />
@@ -163,7 +175,6 @@ export default function CourseCard({
               )}
             </div>
 
-            {/* عنوان */}
             <h3
               className="text-base font-bold mb-2 line-clamp-2 transition-colors group-hover:text-blue-600"
               style={{ color: "#1F3A5F", fontFamily: "iranBold" }}
@@ -171,7 +182,6 @@ export default function CourseCard({
               {course.name}
             </h3>
 
-            {/* توضیحات */}
             <p
               className="text-xs mb-3 line-clamp-2 h-8"
               style={{
@@ -182,7 +192,6 @@ export default function CourseCard({
               {course.description || "توضیحاتی برای این دوره ثبت نشده است."}
             </p>
 
-            {/* لیست اساتید (تفکیک شده به صورت بج‌های مجزا) */}
             {teachers.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-3 pt-2">
                 {teachers.map((teacher, index) => (
@@ -198,7 +207,6 @@ export default function CourseCard({
               </div>
             )}
 
-            {/* بخش پایانی کارت: تاریخ انتشار و دکمه مشاهده */}
             <div
               className="flex items-center justify-between pt-3 border-t"
               style={{ borderColor: "#E5E7EB" }}
@@ -224,7 +232,6 @@ export default function CourseCard({
             </div>
           </div>
 
-          {/* نوار افکت هاور پایینی */}
           <motion.div
             initial={{ scaleX: 0 }}
             animate={{ scaleX: isHovered ? 1 : 0 }}

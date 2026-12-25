@@ -6,6 +6,7 @@ import { Clock, ArrowRight, User, Calendar } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connectToDB } from "./../../../../../lib/dbConnect";
+import { extractAparatEmbedUrl } from "./../../../../../lib/aparatUtils";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -14,9 +15,23 @@ interface PageProps {
   params: Promise<{ category: string; slug: string }>;
 }
 
+function safeDecode(value: string): string {
+  let current = value.trim();
+  for (let i = 0; i < 2; i++) {
+    try {
+      const next = decodeURIComponent(current);
+      if (next === current) break;
+      current = next;
+    } catch {
+      break;
+    }
+  }
+  return current.trim();
+}
+
 async function getCourseData(categoryParam: string, slugParam: string) {
-  const decodedCategory = decodeURIComponent(categoryParam).trim();
-  const decodedSlug = decodeURIComponent(slugParam).trim();
+  const decodedCategory = safeDecode(categoryParam);
+  const decodedSlug = safeDecode(slugParam);
   if (!decodedCategory || !decodedSlug) return null;
 
   await connectToDB();
@@ -41,7 +56,7 @@ async function getCourseData(categoryParam: string, slugParam: string) {
   if (categoryId && mongoose.isValidObjectId(categoryId)) {
     const categoryDoc = await Category.findById(categoryId).lean();
     if (categoryDoc?.slug) {
-      categorySlug = String(categoryDoc.slug).trim();
+      categorySlug = safeDecode(String(categoryDoc.slug));
     }
   }
 
@@ -56,16 +71,22 @@ async function getCourseData(categoryParam: string, slugParam: string) {
     .select("_id slug")
     .lean();
 
+  const urlCategorySlug = categoryFromUrl?.slug
+    ? safeDecode(String(categoryFromUrl.slug))
+    : "";
+
   const categoryMatches = categoryFromUrl
     ? String(categoryFromUrl._id) === categoryId
     : decodedCategory === categorySlug || decodedCategory === categoryId;
 
+  const cleanCourseSlug = course.slug ? safeDecode(String(course.slug)) : "";
+
   return {
     _id: String(course._id),
     name: course.name || "",
-    slug: course.slug || "",
+    slug: cleanCourseSlug,
     categoryId,
-    categorySlug: (categoryFromUrl?.slug?.trim() || categorySlug || "").trim(),
+    categorySlug: (urlCategorySlug || categorySlug || "").trim(),
     categoryMatches,
     matchedById,
     teacher: course.teacher || "",
@@ -80,8 +101,8 @@ async function getCourseData(categoryParam: string, slugParam: string) {
 
 export default async function CoursePlayerPage({ params }: PageProps) {
   const { category, slug } = await params;
-  const decodedCategory = decodeURIComponent(category).trim();
-  const decodedSlug = decodeURIComponent(slug).trim();
+  const decodedCategory = safeDecode(category);
+  const decodedSlug = safeDecode(slug);
 
   const course = await getCourseData(category, slug);
 
@@ -107,7 +128,12 @@ export default async function CoursePlayerPage({ params }: PageProps) {
   }
 
   const backToEpisodesHref = `/courses?category=${encodeURIComponent(canonicalCategory)}`;
-  const finalVideoUrl = course.videoUrl || "";
+  const rawVideoUrl = (course.videoUrl || "").trim();
+  const finalVideoUrl =
+    extractAparatEmbedUrl(rawVideoUrl) ||
+    (rawVideoUrl.startsWith("http://")
+      ? rawVideoUrl.replace(/^http:\/\//i, "https://")
+      : rawVideoUrl);
 
   const formattedPublishDate = course.createdAt
     ? new Date(course.createdAt).toLocaleDateString("fa-IR", {
