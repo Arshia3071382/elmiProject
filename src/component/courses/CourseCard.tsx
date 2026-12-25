@@ -7,6 +7,7 @@ import Link from "next/link";
 interface Category {
   _id: string;
   name: string;
+  slug?: string;
 }
 
 interface Course {
@@ -14,7 +15,7 @@ interface Course {
   name: string;
   slug?: string;
   category: Category;
-  teacher?: string; 
+  teacher?: string;
   duration?: string;
   description?: string;
   videoUrl?: string;
@@ -43,9 +44,13 @@ export default function CourseCard({
     : false;
 
   // تفکیک اساتید به آرایه برای نمایش مجزا در کارت
-  const teachers = course.teacher && course.teacher !== "بدون استاد"
-    ? course.teacher.split(" - ")
-    : [];
+  const teachers =
+    course.teacher && course.teacher !== "بدون استاد"
+      ? course.teacher.split(" - ")
+      : [];
+
+  const courseParam = encodeURIComponent(course.slug?.trim() || course._id);
+  const courseHref = `/courses/${courseParam}`;
 
   return (
     <motion.div
@@ -57,7 +62,7 @@ export default function CourseCard({
       onHoverEnd={onHoverEnd}
       className="group animate-none"
     >
-      <Link href={`/courses/${course.slug || course._id}`} className="block">
+      <Link href={courseHref} className="block">
         <div
           className="bg-white rounded-xl overflow-hidden transition-all duration-300 hover:shadow-lg relative"
           style={{
@@ -69,7 +74,7 @@ export default function CourseCard({
           {course.videoUrl ? (
             <div className="relative h-48 w-full bg-slate-900 overflow-hidden flex items-center justify-center">
               <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 to-slate-800" />
-              
+
               <div className="relative z-10 w-12 h-12 rounded-full bg-white/10 backdrop-blur-md flex items-center justify-center border border-white/20 group-hover:scale-110 transition-transform duration-300">
                 <Play className="w-5 h-5 text-white fill-white mr-0.5" />
               </div>

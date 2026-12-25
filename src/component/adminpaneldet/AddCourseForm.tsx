@@ -16,6 +16,16 @@ interface AddCourseFormProps {
   coursesCount: (id: string) => number;
 }
 
+const normalizeSlugPreview = (value: string) =>
+  value
+    .toString()
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\u0600-\u06FFa-z0-9\-]/g, "")
+    .replace(/\-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
 export default function AddCourseForm({
   categories,
   selectedCategory,
@@ -53,12 +63,10 @@ export default function AddCourseForm({
   const toggleTeacherSelection = (teacherName: string) => {
     if (selectedTeachers.includes(teacherName)) {
       setSelectedTeachers(selectedTeachers.filter((t) => t !== teacherName));
+    } else if (selectedTeachers.length < 3) {
+      setSelectedTeachers([...selectedTeachers, teacherName]);
     } else {
-      if (selectedTeachers.length < 3) {
-        setSelectedTeachers([...selectedTeachers, teacherName]);
-      } else {
-        alert("برای هر دوره حداکثر می‌توانید ۳ استاد انتخاب کنید.");
-      }
+      alert("برای هر دوره حداکثر می‌توانید ۳ استاد انتخاب کنید.");
     }
   };
 
@@ -77,10 +85,11 @@ export default function AddCourseForm({
     }
 
     const finalTeachers = selectedTeachers.join(" - ");
+    const normalizedSlug = normalizeSlugPreview(slug);
 
     const formData = new FormData();
     formData.append("name", name.trim());
-    formData.append("slug", slug.trim());
+    formData.append("slug", normalizedSlug);
     formData.append("categoryId", selectedCategory);
     formData.append("teacher", finalTeachers || "بدون استاد");
     formData.append("description", description.trim());
@@ -100,6 +109,8 @@ export default function AddCourseForm({
     }
   };
 
+  const slugPreview = normalizeSlugPreview(slug);
+
   return (
     <div className="mb-8 pb-8 border-b border-gray-100">
       <div className="flex items-center gap-2 mb-6">
@@ -110,7 +121,6 @@ export default function AddCourseForm({
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* ردیف اول: نام دوره، انتخاب گروه و مدیریت اساتید */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
             <label className="block text-xs font-bold text-gray-500 mb-2">نام دوره</label>
@@ -227,7 +237,6 @@ export default function AddCourseForm({
           </div>
         </div>
 
-        {/* ردیف دوم: اسلاگ (نامک آدرس صفحه) */}
         <div>
           <label className="block text-xs font-bold text-gray-500 mb-2">
             اسلاگ / آدرس کوتاه دوره (اختیاری - مثال: ai-course)
@@ -243,9 +252,9 @@ export default function AddCourseForm({
               dir="ltr"
             />
           </div>
-          {slug.trim() && (
+          {slugPreview && (
             <p className="text-[11px] text-gray-400 mt-1 text-left" dir="ltr">
-              /courses/{slug.trim().toLowerCase().replace(/\s+/g, "-")}
+              /courses/{slugPreview}
             </p>
           )}
         </div>

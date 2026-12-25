@@ -13,7 +13,6 @@ const registerModels = () => {
   if (!Course) console.log("Course model initialized");
 };
 
-// تبدیل متن دلخواه (فارسی یا انگلیسی) به اسلاگ استاندارد
 const createSlug = (text: string) => {
   return text
     .toString()
@@ -25,14 +24,13 @@ const createSlug = (text: string) => {
     .replace(/^-+|-+$/g, "");
 };
 
-// جلوگیری از تکراری شدن اسلاگ در دیتابیس
 const generateUniqueSlug = async (rawSlug: string, excludeId?: string) => {
   const baseSlug = createSlug(rawSlug) || `course-${Date.now()}`;
   let slug = baseSlug;
   let counter = 1;
 
   while (true) {
-    const query: any = { slug };
+    const query: Record<string, unknown> = { slug };
     if (excludeId) {
       query._id = { $ne: excludeId };
     }
@@ -45,7 +43,6 @@ const generateUniqueSlug = async (rawSlug: string, excludeId?: string) => {
   return slug;
 };
 
-// ۱. دریافت دوره‌ها
 export async function GET(req: Request) {
   try {
     await dbConnect();
@@ -54,10 +51,7 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const category = searchParams.get("category");
 
-    let query = {};
-    if (category) {
-      query = { category };
-    }
+    const query = category ? { category } : {};
 
     const courses = await Course.find(query)
       .populate("category")
@@ -77,7 +71,6 @@ export async function GET(req: Request) {
   }
 }
 
-// ۲. ایجاد دوره جدید
 export async function POST(req: Request) {
   try {
     await dbConnect();
@@ -116,7 +109,6 @@ export async function POST(req: Request) {
       videoUrl = extractAparatEmbedUrl(videoInput);
     }
 
-    // اگر ادمین اسلاگ وارد نکرده بود، از روی نام دوره ساخته می‌شود
     const slug = await generateUniqueSlug(rawSlug.trim() || name.trim());
 
     const course = await Course.create({
@@ -142,7 +134,6 @@ export async function POST(req: Request) {
   }
 }
 
-// ۳. ویرایش دوره
 export async function PUT(req: Request) {
   try {
     await dbConnect();
@@ -182,7 +173,7 @@ export async function PUT(req: Request) {
       processedVideoUrl = extractAparatEmbedUrl(videoInput);
     }
 
-    const updateData: any = {
+    const updateData: Record<string, unknown> = {
       name: name.trim(),
       category: categoryId,
       teacher: teacher.trim(),
@@ -215,7 +206,6 @@ export async function PUT(req: Request) {
   }
 }
 
-// ۴. حذف دوره
 export async function DELETE(req: Request) {
   try {
     await dbConnect();

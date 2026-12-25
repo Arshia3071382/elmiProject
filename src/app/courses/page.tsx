@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, ArrowRight } from "lucide-react";
 import Container from "./../../component/Container";
@@ -13,6 +14,7 @@ import StatsSummary from "./../../component/courses/StatsSummary";
 export interface Category {
   _id: string;
   name: string;
+  slug?: string;
 }
 
 export interface ICourse {
@@ -27,7 +29,16 @@ export interface ICourse {
   createdAt: string;
 }
 
-export default function CoursesPage() {
+const getCategoryParamValue = (category: Category) => {
+  const slug = category.slug?.trim();
+  return slug ? encodeURIComponent(slug) : category._id;
+};
+
+function CoursesPageContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const categoryParam = searchParams.get("category");
+
   const [courses, setCourses] = useState<ICourse[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
@@ -39,6 +50,52 @@ export default function CoursesPage() {
     fetchInitialData();
     setClientTime(Date.now());
   }, []);
+
+  useEffect(() => {
+    if (!categoryParam) {
+      setSelectedCategory(null);
+      return;
+    }
+    if (categoryParam === "ALL") {
+      setSelectedCategory({ _id: "ALL", name: "همه دوره‌ها" });
+      return;
+    }
+
+    const decodedParam = decodeURIComponent(categoryParam).trim();
+    const found = categories.find(
+      (c) =>
+        c._id === decodedParam ||
+        c.slug === decodedParam ||
+        encodeURIComponent(c.slug || "") === categoryParam
+    );
+
+    if (found) {
+      setSelectedCategory(found);
+      // اگر با آیدی قدیمی وارد شده ولی اسلاگ دارد، URL را به اسلاگ تمیز کن
+      if (found.slug && decodedParam === found._id) {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("category", found.slug);
+        router.replace(`/courses?${params.toString()}`, { scroll: false });
+      }
+    }
+  }, [categoryParam, categories, router, searchParams]);
+
+  const handleSelectCategory = (category: Category | null) => {
+    setSelectedCategory(category);
+    if (!category) {
+      router.replace("/courses", { scroll: false });
+      return;
+    }
+
+    const value =
+      category._id === "ALL"
+        ? "ALL"
+        : category.slug?.trim() || category._id;
+
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("category", value);
+    router.replace(`/courses?${params.toString()}`, { scroll: false });
+  };
 
   const fetchInitialData = async () => {
     setLoading(true);
@@ -61,7 +118,6 @@ export default function CoursesPage() {
     }
   };
 
-  // فیلتر کردن دوره‌ها بر اساس دسته‌بندی انتخاب‌شده در فرانت
   const filteredCourses =
     selectedCategory && selectedCategory._id !== "ALL"
       ? courses.filter((c) => c.category?._id === selectedCategory._id)
@@ -71,12 +127,10 @@ export default function CoursesPage() {
     <div className="min-h-screen mt-10 sm:mt-30" style={{ backgroundColor: "var(--color-bg)" }}>
       <Container>
         <main dir="rtl" className="py-8">
-          {/* Header Section */}
           <CourseHero />
 
           <AnimatePresence mode="wait">
             {loading ? (
-              /* لودینگ */
               <motion.div
                 key="loading"
                 initial={{ opacity: 0 }}
@@ -102,7 +156,6 @@ export default function CoursesPage() {
                 </p>
               </motion.div>
             ) : !selectedCategory ? (
-              
               <motion.div
                 key="category-cards"
                 initial={{ opacity: 0, y: 15 }}
@@ -113,11 +166,10 @@ export default function CoursesPage() {
                 <CategoryCards
                   categories={categories}
                   courses={courses}
-                  onSelectCategory={setSelectedCategory}
+                  onSelectCategory={handleSelectCategory}
                 />
               </motion.div>
             ) : (
-          
               <motion.div
                 key="course-list"
                 initial={{ opacity: 0, y: 15 }}
@@ -125,7 +177,6 @@ export default function CoursesPage() {
                 exit={{ opacity: 0, y: -15 }}
                 transition={{ duration: 0.25 }}
               >
-                {/* نوار راهنما و دکمه بازگشت */}
                 <div
                   className="flex flex-wrap items-center justify-between gap-4 mb-8 p-4 rounded-2xl border shadow-sm"
                   style={{
@@ -135,7 +186,7 @@ export default function CoursesPage() {
                 >
                   <div className="flex items-center gap-3">
                     <button
-                      onClick={() => setSelectedCategory(null)}
+                      onClick={() => handleSelectCategory(null)}
                       className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:bg-slate-200"
                       style={{
                         backgroundColor: "#F1F5F9",
@@ -171,7 +222,6 @@ export default function CoursesPage() {
                   </span>
                 </div>
 
-                {/* گرید ویدیوها */}
                 {filteredCourses.length === 0 ? (
                   <div
                     className="text-center py-16 rounded-3xl border border-dashed"
@@ -212,7 +262,6 @@ export default function CoursesPage() {
             )}
           </AnimatePresence>
 
-          {/* خلاصه آمار پایین صفحه */}
           {courses.length > 0 && (
             <div className="mt-12">
               <StatsSummary
@@ -224,5 +273,13 @@ export default function CoursesPage() {
         </main>
       </Container>
     </div>
+  );
+}
+
+export default function CoursesPage() {
+  return (
+    <Suspense fallback={null}>
+      <CoursesPageContent />
+    </Suspense>
   );
 }

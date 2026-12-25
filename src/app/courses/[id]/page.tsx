@@ -1,10 +1,9 @@
-// مسیر فایل: src/app/courses/[id]/page.tsx
 import React from "react";
 import mongoose from "mongoose";
 import Course from "./../../../../models/Course";
 import { Clock, ArrowRight, User, Calendar } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connectToDB } from "./../../../../lib/dbConnect";
 
 export const dynamic = "force-dynamic";
@@ -21,21 +20,34 @@ async function getCourseData(idOrSlug: string) {
   try {
     await connectToDB();
 
-    // ۱. اول بر اساس slug جستجو کن
     let course = await Course.findOne({ slug: decodedParam }).lean();
+    let matchedById = false;
 
-    // ۲. اگر با slug پیدا نشد و فرمت ObjectId معتبر داشت، بر اساس _id جستجو کن
     if (!course && mongoose.isValidObjectId(decodedParam)) {
       course = await Course.findById(decodedParam).lean();
+      matchedById = Boolean(course);
     }
 
     if (!course) return null;
+
+    const rawCategory = course.category as
+      | { _id?: unknown }
+      | unknown
+      | undefined;
+    const categoryId =
+      rawCategory && typeof rawCategory === "object" && "_id" in rawCategory
+        ? String((rawCategory as { _id: unknown })._id)
+        : rawCategory
+          ? String(rawCategory)
+          : "";
 
     return {
       _id: String(course._id),
       name: course.name || "",
       slug: course.slug || "",
-      teacher: course.teacher || "", // دریافت مدرس
+      categoryId,
+      matchedById,
+      teacher: course.teacher || "",
       duration: course.duration || "",
       videoUrl: course.videoUrl || "",
       description: course.description || "",
@@ -57,10 +69,14 @@ export default async function CoursePlayerPage({ params }: PageProps) {
     notFound();
   }
 
-  console.log(
-    "Trace [CoursePlayerPage Server Component] - Course data:",
-    course,
-  );
+  // اگر با آیدی قدیمی وارد شد ولی اسلاگ داشت، به آدرس اسلاگ هدایت می‌شود
+  if (course.matchedById && course.slug) {
+    redirect(`/courses/${encodeURIComponent(course.slug)}`);
+  }
+
+  const backToEpisodesHref = course.categoryId
+    ? `/courses?category=${encodeURIComponent(course.categoryId)}`
+    : "/courses";
 
   const finalVideoUrl = course.videoUrl || "";
 
@@ -75,18 +91,19 @@ export default async function CoursePlayerPage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-gray-50/50 py-10 mt-10 sm:mt-30" dir="rtl">
       <div className="max-w-5xl mx-auto px-4">
-        {/* دکمه بازگشت */}
+        {/* دکمه بازگشت به قسمت‌های دوره */}
         <div className="mb-8 flex justify-start">
           <Link
-            href="/courses"
+            href={backToEpisodesHref}
             className="group inline-flex items-center gap-2 px-4 py-2 bg-white text-gray-700 hover:text-red-600 rounded-xl border border-gray-200 shadow-sm transition-all duration-200"
           >
             <div className="flex flex-row-reverse items-center gap-2">
-              <span>بازگشت به دوره‌ها</span>
+              <span>بازگشت به قسمت‌های دوره</span>
               <ArrowRight className="w-4 h-4 mt-0.5 text-gray-500 group-hover:text-red-600 group-hover:-translate-x-1 transition-transform" />
             </div>
           </Link>
         </div>
+
         {/* ساختار محتوا */}
         <div className="space-y-6">
           {/* ویدیو پلیر آپارات */}
@@ -113,30 +130,26 @@ export default async function CoursePlayerPage({ params }: PageProps) {
               </span>
             </div>
           )}
+
           {/* باکس جزئیات دوره */}
           <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
-            {/* عنوان و متادیتا */}
             <div className="border-b border-gray-100 pb-5">
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4 leading-tight">
                 {course.name}
               </h1>
-              {/* ردیف تگ‌ها */}
               <div className="flex flex-wrap items-center gap-3">
-                {/* نام مدرس زیر عنوان */}
                 {course.teacher && (
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-gray-700 bg-gray-100 px-3 py-1.5 rounded-lg w-fit">
                     <User className="w-3.5 h-3.5 text-gray-500" />
                     <span>مدرس: {course.teacher}</span>
                   </div>
                 )}
-                {/* تاریخ انتشار */}
                 {formattedPublishDate && (
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-lg w-fit">
                     <Calendar className="w-3.5 h-3.5 text-emerald-600" />
                     <span>انتشار: {formattedPublishDate}</span>
                   </div>
                 )}
-                {/* مدت زمان */}
                 {course.duration && (
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1.5 rounded-lg w-fit">
                     <Clock className="w-3.5 h-3.5 text-blue-500" />
@@ -145,7 +158,7 @@ export default async function CoursePlayerPage({ params }: PageProps) {
                 )}
               </div>
             </div>
-            {/* توضیحات */}
+
             <div>
               <h3 className="text-lg font-bold text-gray-800 mb-3">
                 توضیحات دوره
