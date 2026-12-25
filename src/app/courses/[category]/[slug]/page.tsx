@@ -37,7 +37,6 @@ async function getCourseData(categoryParam: string, slugParam: string) {
       ? String((categoryRef as { _id: unknown })._id)
       : String(categoryRef || "");
 
-  // دسته را جدا می‌گیریم تا populate صفحه را نیندازد
   let categorySlug = categoryId;
   if (categoryId && mongoose.isValidObjectId(categoryId)) {
     const categoryDoc = await Category.findById(categoryId).lean();
@@ -46,7 +45,6 @@ async function getCourseData(categoryParam: string, slugParam: string) {
     }
   }
 
-  // اگر در URL اسلاگ دسته آمده، همان را هم چک کن
   const categoryFromUrl = await Category.findOne({
     $or: [
       { slug: decodedCategory },
@@ -67,7 +65,7 @@ async function getCourseData(categoryParam: string, slugParam: string) {
     name: course.name || "",
     slug: course.slug || "",
     categoryId,
-    categorySlug: categoryFromUrl?.slug?.trim() || categorySlug,
+    categorySlug: (categoryFromUrl?.slug?.trim() || categorySlug || "").trim(),
     categoryMatches,
     matchedById,
     teacher: course.teacher || "",
@@ -82,25 +80,27 @@ async function getCourseData(categoryParam: string, slugParam: string) {
 
 export default async function CoursePlayerPage({ params }: PageProps) {
   const { category, slug } = await params;
+  const decodedCategory = decodeURIComponent(category).trim();
+  const decodedSlug = decodeURIComponent(slug).trim();
 
-  let course;
-  try {
-    course = await getCourseData(category, slug);
-  } catch (error) {
-    console.error("خطا در واکشی اطلاعات دوره:", error);
-    notFound();
-  }
+  const course = await getCourseData(category, slug);
 
   if (!course) {
     notFound();
   }
 
-  const canonicalCategory = course.categorySlug || category;
+  const canonicalCategory = course.categorySlug || decodedCategory;
   const canonicalSlug = course.slug || course._id;
-  const needsCanonicalRedirect =
-    (course.matchedById && Boolean(course.slug)) || !course.categoryMatches;
 
-  if (needsCanonicalRedirect && canonicalSlug) {
+  const isDifferentUrl =
+    canonicalCategory !== decodedCategory || canonicalSlug !== decodedSlug;
+
+  const needsCanonicalRedirect =
+    isDifferentUrl &&
+    ((course.matchedById && Boolean(course.slug)) ||
+      (!course.categoryMatches && Boolean(course.categorySlug)));
+
+  if (needsCanonicalRedirect && canonicalCategory && canonicalSlug) {
     redirect(
       `/courses/${encodeURIComponent(canonicalCategory)}/${encodeURIComponent(canonicalSlug)}`
     );
