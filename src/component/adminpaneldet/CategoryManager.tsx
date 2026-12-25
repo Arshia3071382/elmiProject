@@ -1,25 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Pencil, Trash2, X, CheckCircle, Layers, Clock, BookOpen, FolderPlus } from "lucide-react";
-import ConfirmModal from "./ConfirmModal";
+import { FolderPlus, Pencil, Trash2, Check, X } from "lucide-react";
 
 interface Category {
   _id: string;
   name: string;
   slug?: string;
-  createdAt: string;
 }
 
-interface CategoryManagerProps {
+export interface CategoryManagerProps {
   categories: Category[];
-  coursesCount: (categoryId: string) => number;
-  onCategoryUpdate: () => void;
+  coursesCount?: (categoryId: string) => number;
+  onCategoryUpdate: () => void | Promise<void>;
   onShowMessage: (type: "success" | "error", text: string) => void;
-  onOpenAddModal: () => void;
+  onOpenAddModal?: () => void;
 }
 
-const normalizeSlug = (value: string) =>
+const toSlug = (value: string) =>
   value
     .toString()
     .trim()
@@ -36,221 +34,213 @@ export default function CategoryManager({
   onShowMessage,
   onOpenAddModal,
 }: CategoryManagerProps) {
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
-  const [deleteModal, setDeleteModal] = useState<{ isOpen: boolean; id: string; name: string }>({
-    isOpen: false,
-    id: "",
-    name: "",
-  });
   const [loading, setLoading] = useState(false);
 
-  const handleDelete = async () => {
-    const count = coursesCount(deleteModal.id);
-    if (count > 0) {
-      onShowMessage(
-        "error",
-        `این گروه دارای ${count} دوره است. ابتدا دوره‌ها را حذف یا انتقال دهید.`
-      );
-      setDeleteModal({ isOpen: false, id: "", name: "" });
-      return;
-    }
+  const handleCreate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
 
     setLoading(true);
     try {
-      const res = await fetch(`/api/categories?id=${deleteModal.id}`, {
-        method: "DELETE",
+      const finalSlug = toSlug(slug || name);
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim(), slug: finalSlug }),
       });
-
       const data = await res.json();
-
       if (data.success) {
-        onShowMessage("success", `گروه "${deleteModal.name}" با موفقیت حذف شد`);
-        onCategoryUpdate();
+        onShowMessage("success", "گروه جدید با اسلاگ ثبت شد");
+        setName("");
+        setSlug("");
+        await onCategoryUpdate();
       } else {
-        onShowMessage("error", data.error || "خطا در حذف گروه");
+        onShowMessage("error", data.error || "خطا در ثبت گروه");
       }
-    } catch (error) {
+    } catch {
       onShowMessage("error", "خطا در ارتباط با سرور");
     } finally {
       setLoading(false);
-      setDeleteModal({ isOpen: false, id: "", name: "" });
     }
   };
 
-  const handleUpdate = async () => {
-    if (!editName.trim()) {
-      onShowMessage("error", "نام گروه نمی‌تواند خالی باشد");
-      return;
-    }
+  const startEdit = (cat: Category) => {
+    setEditingId(cat._id);
+    setEditName(cat.name);
+    setEditSlug(cat.slug || "");
+  };
+
+  const handleUpdate = async (id: string) => {
+    if (!editName.trim()) return;
 
     setLoading(true);
     try {
-      const normalizedSlug = normalizeSlug(editSlug);
+      const finalSlug = toSlug(editSlug || editName);
       const res = await fetch("/api/categories", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          id: editingCategory?._id,
+          id,
           name: editName.trim(),
-          slug: normalizedSlug,
+          slug: finalSlug,
         }),
       });
-
       const data = await res.json();
-
       if (data.success) {
-        onShowMessage("success", `گروه "${editName.trim()}" با موفقیت ویرایش شد`);
-        setEditingCategory(null);
-        onCategoryUpdate();
+        onShowMessage("success", "گروه و اسلاگ آن ویرایش شد");
+        setEditingId(null);
+        await onCategoryUpdate();
       } else {
         onShowMessage("error", data.error || "خطا در ویرایش گروه");
       }
-    } catch (error) {
+    } catch {
       onShowMessage("error", "خطا در ارتباط با سرور");
     } finally {
       setLoading(false);
     }
   };
 
-  const startEdit = (category: Category) => {
-    setEditingCategory(category);
-    setEditName(category.name);
-    setEditSlug(category.slug || "");
+  const handleDelete = async (id: string) => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/categories?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (data.success) {
+        onShowMessage("success", "گروه حذف شد");
+        await onCategoryUpdate();
+      } else {
+        onShowMessage("error", data.error || "خطا در حذف گروه");
+      }
+    } catch {
+      onShowMessage("error", "خطا در ارتباط با سرور");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold text-gray-800">گروه‌های آموزشی</h2>
-        <button
-          onClick={onOpenAddModal}
-          className="bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white px-4 py-2 rounded-xl flex items-center gap-2 transition"
-        >
-          <FolderPlus className="w-5 h-5" /> گروه جدید
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {categories.map((cat) => (
-          <div
-            key={cat._id}
-            className="bg-gradient-to-br from-gray-50 to-white rounded-xl p-5 border border-gray-200 hover:shadow-md transition"
+    <div className="space-y-6" dir="rtl">
+      <form onSubmit={handleCreate} className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="نام گروه (مثال: word)"
+          required
+          className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+        />
+        <input
+          type="text"
+          value={slug}
+          onChange={(e) => setSlug(e.target.value)}
+          placeholder="اسلاگ گروه (مثال: word)"
+          dir="ltr"
+          className="border border-gray-200 rounded-xl px-4 py-2.5 text-sm text-left"
+        />
+        <div className="flex gap-2">
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl px-4 py-2.5 text-sm disabled:opacity-50 cursor-pointer"
           >
-            {editingCategory?._id === cat._id ? (
-              <div className="space-y-3">
-                <input
-                  type="text"
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  placeholder="نام گروه"
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-green-500"
-                  autoFocus
-                />
-                <div className="space-y-1">
+            <FolderPlus className="w-4 h-4" />
+            افزودن گروه
+          </button>
+          {onOpenAddModal && (
+            <button
+              type="button"
+              onClick={onOpenAddModal}
+              className="px-3 py-2.5 rounded-xl border border-gray-200 text-xs font-bold text-gray-700 hover:bg-gray-50 cursor-pointer"
+            >
+              مدال
+            </button>
+          )}
+        </div>
+      </form>
+
+      <div className="space-y-2">
+        {categories.map((cat) => {
+          const count = coursesCount ? coursesCount(cat._id) : undefined;
+          return (
+            <div
+              key={cat._id}
+              className="flex items-center justify-between gap-3 bg-gray-50 border border-gray-200 rounded-xl p-3"
+            >
+              {editingId === cat._id ? (
+                <div className="flex flex-1 flex-wrap gap-2">
+                  <input
+                    type="text"
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    className="flex-1 min-w-[160px] border border-gray-300 rounded-lg px-3 py-1.5 text-sm"
+                  />
                   <input
                     type="text"
                     value={editSlug}
                     onChange={(e) => setEditSlug(e.target.value)}
-                    placeholder="اسلاگ گروه (مثال: word)"
+                    placeholder="slug"
                     dir="ltr"
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-left text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                    className="flex-1 min-w-[160px] border border-gray-300 rounded-lg px-3 py-1.5 text-sm text-left"
                   />
-                  {normalizeSlug(editSlug) && (
-                    <p className="text-[11px] text-blue-600 text-left" dir="ltr">
-                      /courses/{normalizeSlug(editSlug)}
-                    </p>
-                  )}
-                </div>
-                <div className="flex gap-2">
                   <button
-                    onClick={handleUpdate}
-                    disabled={loading}
-                    className="flex-1 bg-green-600 text-white py-2 rounded-lg hover:bg-green-700 flex items-center justify-center gap-2"
+                    type="button"
+                    onClick={() => handleUpdate(cat._id)}
+                    className="p-2 bg-green-600 text-white rounded-lg cursor-pointer"
                   >
-                    <CheckCircle className="w-4 h-4" /> ذخیره
+                    <Check className="w-4 h-4" />
                   </button>
                   <button
-                    onClick={() => setEditingCategory(null)}
-                    className="flex-1 bg-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-400 flex items-center justify-center gap-2"
+                    type="button"
+                    onClick={() => setEditingId(null)}
+                    className="p-2 bg-gray-300 text-gray-700 rounded-lg cursor-pointer"
                   >
-                    <X className="w-4 h-4" /> انصراف
+                    <X className="w-4 h-4" />
                   </button>
                 </div>
-              </div>
-            ) : (
-              <>
-                <div className="flex items-start justify-between mb-3">
-                  <div className="bg-blue-100 p-2 rounded-lg">
-                    <Layers className="w-5 h-5 text-blue-600" />
+              ) : (
+                <>
+                  <div>
+                    <div className="font-bold text-gray-800 flex items-center gap-2">
+                      <span>{cat.name}</span>
+                      {typeof count === "number" && (
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-blue-50 text-blue-600">
+                          {count} دوره
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-blue-600" dir="ltr">
+                      /courses?category={cat.slug || cat._id}
+                    </div>
                   </div>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5">
                     <button
+                      type="button"
                       onClick={() => startEdit(cat)}
-                      className="p-1 text-blue-600 hover:bg-blue-50 rounded transition"
-                      title="ویرایش و تعیین اسلاگ"
+                      className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg cursor-pointer"
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() =>
-                        setDeleteModal({ isOpen: true, id: cat._id, name: cat.name })
-                      }
-                      className="p-1 text-red-600 hover:bg-red-50 rounded transition"
-                      title="حذف"
+                      type="button"
+                      onClick={() => handleDelete(cat._id)}
+                      className="p-2 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                </div>
-                <h3 className="font-bold text-lg text-gray-800 mb-1">{cat.name}</h3>
-                {cat.slug ? (
-                  <p className="text-xs text-blue-600 mb-2" dir="ltr">
-                    /courses/{cat.slug}
-                  </p>
-                ) : (
-                  <p className="text-xs text-amber-600 mb-2">
-                    اسلاگ ثبت نشده (از دکمه ویرایش تعیین کنید)
-                  </p>
-                )}
-                <div className="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
-                  <span className="text-sm text-gray-500 flex items-center gap-1">
-                    <BookOpen className="w-4 h-4" />
-                    {coursesCount(cat._id)} دوره
-                  </span>
-                  <span className="text-xs text-gray-400 flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {new Date(cat.createdAt).toLocaleDateString("fa-IR")}
-                  </span>
-                </div>
-              </>
-            )}
-          </div>
-        ))}
+                </>
+              )}
+            </div>
+          );
+        })}
       </div>
-
-      {categories.length === 0 && (
-        <div className="text-center py-12">
-          <Layers className="w-16 h-16 text-gray-300 mx-auto mb-4" />
-          <p className="text-gray-500">هیچ گروهی وجود ندارد</p>
-          <button
-            onClick={onOpenAddModal}
-            className="mt-4 text-blue-600 hover:text-blue-700"
-          >
-            اولین گروه را بسازید
-          </button>
-        </div>
-      )}
-
-      <ConfirmModal
-        isOpen={deleteModal.isOpen}
-        title="حذف گروه"
-        message={`آیا از حذف گروه "${deleteModal.name}" مطمئن هستید؟`}
-        onConfirm={handleDelete}
-        onCancel={() => setDeleteModal({ isOpen: false, id: "", name: "" })}
-        loading={loading}
-      />
-    </>
+    </div>
   );
 }

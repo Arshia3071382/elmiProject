@@ -1,83 +1,112 @@
 import React from "react";
 import mongoose from "mongoose";
-import Course from "./../../../../models/Course";
+import Course from "./../../../../../models/Course";
+import Category from "./../../../../../models/Category";
 import { Clock, ArrowRight, User, Calendar } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { connectToDB } from "./../../../../lib/dbConnect";
+import { connectToDB } from "./../../../../../lib/dbConnect";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
 interface PageProps {
-  params: Promise<{ id: string }>;
+  params: Promise<{ category: string; slug: string }>;
 }
 
-async function getCourseData(idOrSlug: string) {
-  const decodedParam = decodeURIComponent(idOrSlug).trim();
-  if (!decodedParam) return null;
+async function getCourseData(categoryParam: string, slugParam: string) {
+  const decodedCategory = decodeURIComponent(categoryParam).trim();
+  const decodedSlug = decodeURIComponent(slugParam).trim();
+  if (!decodedCategory || !decodedSlug) return null;
 
-  try {
-    await connectToDB();
+  await connectToDB();
 
-    let course = await Course.findOne({ slug: decodedParam }).lean();
-    let matchedById = false;
+  let matchedById = false;
+  let course = await Course.findOne({ slug: decodedSlug }).lean();
 
-    if (!course && mongoose.isValidObjectId(decodedParam)) {
-      course = await Course.findById(decodedParam).lean();
-      matchedById = Boolean(course);
-    }
-
-    if (!course) return null;
-
-    const rawCategory = course.category as
-      | { _id?: unknown }
-      | unknown
-      | undefined;
-    const categoryId =
-      rawCategory && typeof rawCategory === "object" && "_id" in rawCategory
-        ? String((rawCategory as { _id: unknown })._id)
-        : rawCategory
-          ? String(rawCategory)
-          : "";
-
-    return {
-      _id: String(course._id),
-      name: course.name || "",
-      slug: course.slug || "",
-      categoryId,
-      matchedById,
-      teacher: course.teacher || "",
-      duration: course.duration || "",
-      videoUrl: course.videoUrl || "",
-      description: course.description || "",
-      createdAt: course.createdAt
-        ? new Date(course.createdAt).toISOString()
-        : null,
-    };
-  } catch (error) {
-    console.error("خطا در واکشی اطلاعات دوره:", error);
-    return null;
+  if (!course && mongoose.isValidObjectId(decodedSlug)) {
+    course = await Course.findById(decodedSlug).lean();
+    matchedById = Boolean(course);
   }
+
+  if (!course) return null;
+
+  const categoryRef = course.category;
+  const categoryId =
+    categoryRef && typeof categoryRef === "object" && "_id" in categoryRef
+      ? String((categoryRef as { _id: unknown })._id)
+      : String(categoryRef || "");
+
+  // دسته را جدا می‌گیریم تا populate صفحه را نیندازد
+  let categorySlug = categoryId;
+  if (categoryId && mongoose.isValidObjectId(categoryId)) {
+    const categoryDoc = await Category.findById(categoryId).lean();
+    if (categoryDoc?.slug) {
+      categorySlug = String(categoryDoc.slug).trim();
+    }
+  }
+
+  // اگر در URL اسلاگ دسته آمده، همان را هم چک کن
+  const categoryFromUrl = await Category.findOne({
+    $or: [
+      { slug: decodedCategory },
+      ...(mongoose.isValidObjectId(decodedCategory)
+        ? [{ _id: decodedCategory }]
+        : []),
+    ],
+  })
+    .select("_id slug")
+    .lean();
+
+  const categoryMatches = categoryFromUrl
+    ? String(categoryFromUrl._id) === categoryId
+    : decodedCategory === categorySlug || decodedCategory === categoryId;
+
+  return {
+    _id: String(course._id),
+    name: course.name || "",
+    slug: course.slug || "",
+    categoryId,
+    categorySlug: categoryFromUrl?.slug?.trim() || categorySlug,
+    categoryMatches,
+    matchedById,
+    teacher: course.teacher || "",
+    duration: course.duration || "",
+    videoUrl: course.videoUrl || "",
+    description: course.description || "",
+    createdAt: course.createdAt
+      ? new Date(course.createdAt).toISOString()
+      : null,
+  };
 }
 
 export default async function CoursePlayerPage({ params }: PageProps) {
-  const { id } = await params;
-  const course = await getCourseData(id);
+  const { category, slug } = await params;
+
+  let course;
+  try {
+    course = await getCourseData(category, slug);
+  } catch (error) {
+    console.error("خطا در واکشی اطلاعات دوره:", error);
+    notFound();
+  }
 
   if (!course) {
     notFound();
   }
 
-  // اگر با آیدی قدیمی وارد شد ولی اسلاگ داشت، به آدرس اسلاگ هدایت می‌شود
-  if (course.matchedById && course.slug) {
-    redirect(`/courses/${encodeURIComponent(course.slug)}`);
+  const canonicalCategory = course.categorySlug || category;
+  const canonicalSlug = course.slug || course._id;
+  const needsCanonicalRedirect =
+    (course.matchedById && Boolean(course.slug)) || !course.categoryMatches;
+
+  if (needsCanonicalRedirect && canonicalSlug) {
+    redirect(
+      `/courses/${encodeURIComponent(canonicalCategory)}/${encodeURIComponent(canonicalSlug)}`
+    );
   }
 
-  const backToEpisodesHref = course.categoryId
-    ? `/courses?category=${encodeURIComponent(course.categoryId)}`
-    : "/courses";
-
+  const backToEpisodesHref = `/courses?category=${encodeURIComponent(canonicalCategory)}`;
   const finalVideoUrl = course.videoUrl || "";
 
   const formattedPublishDate = course.createdAt
@@ -91,7 +120,6 @@ export default async function CoursePlayerPage({ params }: PageProps) {
   return (
     <div className="min-h-screen bg-gray-50/50 py-10 mt-10 sm:mt-30" dir="rtl">
       <div className="max-w-5xl mx-auto px-4">
-        {/* دکمه بازگشت به قسمت‌های دوره */}
         <div className="mb-8 flex justify-start">
           <Link
             href={backToEpisodesHref}
@@ -104,9 +132,7 @@ export default async function CoursePlayerPage({ params }: PageProps) {
           </Link>
         </div>
 
-        {/* ساختار محتوا */}
         <div className="space-y-6">
-          {/* ویدیو پلیر آپارات */}
           {finalVideoUrl ? (
             <div className="relative w-full rounded-2xl overflow-hidden shadow-md border border-gray-200/60 bg-black z-10 isolate">
               <div
@@ -131,7 +157,6 @@ export default async function CoursePlayerPage({ params }: PageProps) {
             </div>
           )}
 
-          {/* باکس جزئیات دوره */}
           <div className="bg-white p-6 md:p-8 rounded-2xl border border-gray-100 shadow-sm space-y-6">
             <div className="border-b border-gray-100 pb-5">
               <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-4 leading-tight">

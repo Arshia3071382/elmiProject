@@ -49,8 +49,13 @@ export default function CourseCard({
       ? course.teacher.split(" - ")
       : [];
 
-  const courseParam = encodeURIComponent(course.slug?.trim() || course._id);
-  const courseHref = `/courses/${courseParam}`;
+  const categorySlug =
+    course.category && typeof course.category === "object"
+      ? course.category.slug?.trim() || course.category._id
+      : String(course.category || "all");
+
+  const courseSlug = course.slug?.trim() || course._id;
+  const courseHref = `/courses/${encodeURIComponent(categorySlug)}/${encodeURIComponent(courseSlug)}`;
 
   return (
     <motion.div

@@ -29,11 +29,6 @@ export interface ICourse {
   createdAt: string;
 }
 
-const getCategoryParamValue = (category: Category) => {
-  const slug = category.slug?.trim();
-  return slug ? encodeURIComponent(slug) : category._id;
-};
-
 function CoursesPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();

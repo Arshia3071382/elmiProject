@@ -54,7 +54,7 @@ export async function GET(req: Request) {
     const query = category ? { category } : {};
 
     const courses = await Course.find(query)
-      .populate("category")
+      .populate("category", "name slug")
       .sort({ createdAt: -1 })
       .lean();
 
@@ -122,7 +122,7 @@ export async function POST(req: Request) {
     });
 
     const populatedCourse = await Course.findById(course._id)
-      .populate("category")
+      .populate("category", "name slug")
       .lean();
     return NextResponse.json({ success: true, course: populatedCourse });
   } catch (error) {
@@ -193,7 +193,7 @@ export async function PUT(req: Request) {
       new: true,
       runValidators: true,
     })
-      .populate("category")
+      .populate("category", "name slug")
       .lean();
 
     return NextResponse.json({ success: true, course: updatedCourse });
