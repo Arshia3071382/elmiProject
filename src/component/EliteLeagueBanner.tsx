@@ -405,7 +405,7 @@ export default function EliteLeagueBanner() {
 
                         <div className="flex flex-col justify-center text-right">
                           <h3 className="text-base sm:text-2xl lg:text-3xl font-black text-[#7f1d1d] tracking-wide">
-                            پویش مهربانی
+                            پویش حامی علم
                           </h3>
 
                           <p className="text-[11px] sm:text-sm text-rose-900/75 font-medium mt-0.5">
