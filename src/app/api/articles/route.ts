@@ -1,12 +1,10 @@
 import { NextResponse } from "next/server";
-import dbConnect from "./../../../../lib/dbConnect"; 
-import Article from "./../../../../models/Article"; 
+import dbConnect from "./../../../../lib/dbConnect";
+import Article from "./../../../../models/Article";
 
-// اجبار Next.js به عدم کش کردن این Route
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-// ۱. دریافت مقالات (GET)
 export async function GET() {
   try {
     await dbConnect();
@@ -27,7 +25,6 @@ export async function GET() {
   }
 }
 
-// ۲. ثبت مقاله جدید (POST)
 export async function POST(request: Request) {
   try {
     await dbConnect();
@@ -61,7 +58,6 @@ export async function POST(request: Request) {
   }
 }
 
-// ۳. ویرایش مقاله (PUT)
 export async function PUT(request: Request) {
   try {
     await dbConnect();
@@ -99,7 +95,6 @@ export async function PUT(request: Request) {
   }
 }
 
-// ۴. حذف مقاله (DELETE)
 export async function DELETE(request: Request) {
   try {
     await dbConnect();

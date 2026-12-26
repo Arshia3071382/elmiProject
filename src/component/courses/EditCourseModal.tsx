@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { X, Link2, Save } from "lucide-react";
 
 interface Category {
   _id: string;
   name: string;
+  slug?: string;
 }
 
 export interface EditableCourse {
@@ -67,26 +68,36 @@ export default function EditCourseModal({
     setVideoUrl(course.videoUrl || "");
   }, [course]);
 
+  const selectedCategorySlug = useMemo(() => {
+    const found = categories.find((c) => c._id === categoryId);
+    return found?.slug?.trim() || categoryId || "category";
+  }, [categories, categoryId]);
+
   if (!course) return null;
+
+  const finalSlug = normalizeSlug(slug || name);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !categoryId) return;
 
     setSaving(true);
-    const formData = new FormData();
-    formData.append("id", course._id);
-    formData.append("name", name.trim());
-    formData.append("slug", normalizeSlug(slug));
-    formData.append("categoryId", categoryId);
-    formData.append("teacher", teacher.trim());
-    formData.append("duration", duration.trim());
-    formData.append("description", description.trim());
-    formData.append("videoUrl", videoUrl.trim());
+    try {
+      const formData = new FormData();
+      formData.append("id", course._id);
+      formData.append("name", name.trim());
+      formData.append("slug", finalSlug);
+      formData.append("categoryId", categoryId);
+      formData.append("teacher", teacher.trim());
+      formData.append("duration", duration.trim());
+      formData.append("description", description.trim());
+      formData.append("videoUrl", videoUrl.trim());
 
-    const ok = await onSave(formData);
-    setSaving(false);
-    if (ok) onClose();
+      const ok = await onSave(formData);
+      if (ok) onClose();
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -121,6 +132,7 @@ export default function EditCourseModal({
           <div>
             <label className="block text-xs font-bold text-gray-500 mb-1">گروه آموزشی</label>
             <select
+              required
               value={categoryId}
               onChange={(e) => setCategoryId(e.target.value)}
               className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-sm"
@@ -149,9 +161,9 @@ export default function EditCourseModal({
                 className="w-full border border-gray-200 rounded-xl pr-9 pl-3.5 py-2.5 text-sm text-left"
               />
             </div>
-            {normalizeSlug(slug) && (
+            {finalSlug && (
               <p className="text-[11px] text-gray-400 mt-1 text-left" dir="ltr">
-                /courses/{normalizeSlug(slug)}
+                /courses/{selectedCategorySlug}/{finalSlug}
               </p>
             )}
           </div>

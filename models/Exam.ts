@@ -1,9 +1,12 @@
 import mongoose, { Schema, Document } from "mongoose";
 
+export type ScoringMode = "percentage" | "score";
+
 export interface IExamSubject {
   subjectName: string;
   totalQuestions: number;
   coefficient: number;
+  maxScore?: number;
 }
 
 export interface ISubjectScore {
@@ -12,7 +15,9 @@ export interface ISubjectScore {
   correctAnswers: number;
   wrongAnswers: number;
   percentage: number;
-  coefficient?: number; // ضریب درس (پیش‌فرض ۱)
+  coefficient?: number;
+  score?: number;
+  maxScore?: number;
 }
 
 export interface IStudentExamResult {
@@ -21,16 +26,20 @@ export interface IStudentExamResult {
   lastName: string;
   nationalId: string;
   scores: ISubjectScore[];
-  totalPercentage: number; // میانگین کل با احتساب ضرایب
-  rank?: number; // رتبه در بین هم‌پایه‌ها در این آزمون
-  isCompleted: boolean; // آیا نمرات ثبت شده‌اند؟ (تیک سبز)
+  totalScore?: number;
+  scoringMode?: ScoringMode;
+  totalPercentage: number;
+  rank?: number;
+  isCompleted: boolean;
 }
 
 export interface IExam extends Document {
-  title: string; // مثل: آزمون جامع مهر ۱۴۰۵
-  grade: number; // پایه تحصیلی (۲ تا ۹)
-  isPublished: boolean; // آیا در پنل دانش‌آموز بارگذاری شده؟
-  subjects: IExamSubject[]; // ۱. اضافه شدن اینترفیس دروس سراسری آزمون
+  title: string;
+  grade: number;
+  scoringMode?: ScoringMode;
+  maxTotalScore?: number;
+  isPublished: boolean;
+  subjects: IExamSubject[];
   results: IStudentExamResult[];
   createdAt: Date;
 }
@@ -39,6 +48,7 @@ const ExamSubjectSchema = new Schema<IExamSubject>({
   subjectName: { type: String, required: true },
   totalQuestions: { type: Number, required: true, default: 0 },
   coefficient: { type: Number, default: 1 },
+  maxScore: { type: Number, default: 20 },
 });
 
 const SubjectScoreSchema = new Schema<ISubjectScore>({
@@ -48,6 +58,8 @@ const SubjectScoreSchema = new Schema<ISubjectScore>({
   wrongAnswers: { type: Number, default: 0 },
   percentage: { type: Number, default: 0 },
   coefficient: { type: Number, default: 1 },
+  score: { type: Number, default: 0 },
+  maxScore: { type: Number, default: 20 },
 });
 
 const StudentExamResultSchema = new Schema<IStudentExamResult>({
@@ -60,6 +72,12 @@ const StudentExamResultSchema = new Schema<IStudentExamResult>({
   lastName: { type: String, required: true },
   nationalId: { type: String, required: true },
   scores: [SubjectScoreSchema],
+  totalScore: { type: Number, default: 0 },
+  scoringMode: {
+    type: String,
+    enum: ["percentage", "score"],
+    default: "percentage",
+  },
   totalPercentage: { type: Number, default: 0 },
   rank: { type: Number, default: 0 },
   isCompleted: { type: Boolean, default: false },
@@ -69,6 +87,12 @@ const ExamSchema = new Schema<IExam>(
   {
     title: { type: String, required: true },
     grade: { type: Number, required: true },
+    scoringMode: {
+      type: String,
+      enum: ["percentage", "score"],
+      default: "percentage",
+    },
+    maxTotalScore: { type: Number, default: 100 },
     isPublished: { type: Boolean, default: false },
     subjects: [ExamSubjectSchema],
     results: [StudentExamResultSchema],

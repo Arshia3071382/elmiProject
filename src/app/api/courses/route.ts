@@ -139,46 +139,74 @@ export async function PUT(req: Request) {
     await dbConnect();
     registerModels();
 
-    const formData = await req.formData();
-    const id = formData.get("id") as string;
-    const name = formData.get("name") as string;
-    const rawSlug = formData.get("slug") as string | null;
-    const categoryId = formData.get("categoryId") as string;
-    const description = (formData.get("description") as string) || "";
-    const duration = (formData.get("duration") as string) || "";
-    const teacher = (formData.get("teacher") as string) || "";
+    const contentType = req.headers.get("content-type") || "";
 
-    const videoInput =
-      formData.get("video") || formData.get("file") || formData.get("videoUrl");
+    let id = "";
+    let name = "";
+    let rawSlug: string | null = null;
+    let categoryId = "";
+    let description = "";
+    let duration = "";
+    let teacher = "";
     let processedVideoUrl = "";
+
+    if (contentType.includes("application/json")) {
+      const body = await req.json();
+      id = String(body.id || "").trim();
+      name = String(body.name || "").trim();
+      rawSlug = typeof body.slug === "string" ? body.slug : null;
+      categoryId = String(body.categoryId || body.category || "").trim();
+      description = String(body.description || "").trim();
+      duration = String(body.duration || "").trim();
+      teacher = String(body.teacher || "").trim();
+      const rawVideoUrl = String(body.videoUrl || "").trim();
+      if (rawVideoUrl) {
+        processedVideoUrl = extractAparatEmbedUrl(rawVideoUrl);
+      }
+    } else {
+      const formData = await req.formData();
+      id = String(formData.get("id") || "").trim();
+      name = String(formData.get("name") || "").trim();
+      const slugVal = formData.get("slug");
+      rawSlug = typeof slugVal === "string" ? slugVal : null;
+      categoryId = String(
+        formData.get("categoryId") || formData.get("category") || ""
+      ).trim();
+      description = String(formData.get("description") || "").trim();
+      duration = String(formData.get("duration") || "").trim();
+      teacher = String(formData.get("teacher") || "").trim();
+
+      const videoInput =
+        formData.get("video") || formData.get("file") || formData.get("videoUrl");
+
+      if (videoInput instanceof File && videoInput.size > 0) {
+        const buffer = Buffer.from(await videoInput.arrayBuffer());
+        const safeFilename = `${Date.now()}-${videoInput.name.replace(/[^a-zA-Z0-9.]/g, "-")}`;
+        const uploadDir = path.join(process.cwd(), "public", "uploads");
+        const filePath = path.join(uploadDir, safeFilename);
+
+        await mkdir(uploadDir, { recursive: true });
+        await writeFile(filePath, buffer);
+
+        processedVideoUrl = `/uploads/${safeFilename}`;
+      } else if (typeof videoInput === "string" && videoInput.trim() !== "") {
+        processedVideoUrl = extractAparatEmbedUrl(videoInput);
+      }
+    }
 
     if (!id || !name || !categoryId) {
       return NextResponse.json(
-        { success: false, error: "تمامی فیلدها الزامی هستند" },
+        { success: false, error: "شناسه، نام دوره و گروه الزامی هستند" },
         { status: 400 }
       );
     }
 
-    if (videoInput instanceof File && videoInput.size > 0) {
-      const buffer = Buffer.from(await videoInput.arrayBuffer());
-      const safeFilename = `${Date.now()}-${videoInput.name.replace(/[^a-zA-Z0-9.]/g, "-")}`;
-      const uploadDir = path.join(process.cwd(), "public", "uploads");
-      const filePath = path.join(uploadDir, safeFilename);
-
-      await mkdir(uploadDir, { recursive: true });
-      await writeFile(filePath, buffer);
-
-      processedVideoUrl = `/uploads/${safeFilename}`;
-    } else if (typeof videoInput === "string" && videoInput.trim() !== "") {
-      processedVideoUrl = extractAparatEmbedUrl(videoInput);
-    }
-
     const updateData: Record<string, unknown> = {
-      name: name.trim(),
+      name,
       category: categoryId,
-      teacher: teacher.trim(),
-      description: description.trim(),
-      duration: duration.trim(),
+      teacher,
+      description,
+      duration,
     };
 
     if (rawSlug !== null && rawSlug.trim() !== "") {
@@ -196,6 +224,13 @@ export async function PUT(req: Request) {
       .populate("category", "name slug")
       .lean();
 
+    if (!updatedCourse) {
+      return NextResponse.json(
+        { success: false, error: "دوره مورد نظر یافت نشد" },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json({ success: true, course: updatedCourse });
   } catch (error) {
     console.error("خطا در PUT course:", error);
@@ -205,7 +240,6 @@ export async function PUT(req: Request) {
     );
   }
 }
-
 export async function DELETE(req: Request) {
   try {
     await dbConnect();

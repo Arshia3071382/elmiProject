@@ -1,14 +1,15 @@
-// مسیر فایل: src/component/adminpaneldet/AdminArticlesPanel.tsx
-
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Trash2, Plus, Image as ImageIcon, Edit, X, RefreshCw } from "lucide-react";
+import { Trash2, Edit, X, RefreshCw, Heading1, AlignRight } from "lucide-react";
+
+export type BlockType = "title-lg" | "title-md" | "title-sm" | "paragraph";
+export type TextDirection = "rtl" | "ltr";
 
 export interface IBlock {
-  type: "text" | "image";
+  type: BlockType;
   content: string;
-  caption?: string;
+  dir?: TextDirection;
 }
 
 export interface IArticleData {
@@ -24,20 +25,24 @@ interface AdminArticlesPanelProps {
   onShowMessage?: (type: "success" | "error", msg: string) => void;
 }
 
+const BLOCK_LABELS: Record<BlockType, string> = {
+  "title-lg": "تیتر بزرگ",
+  "title-md": "تیتر متوسط",
+  "title-sm": "تیتر کوچک",
+  paragraph: "پاراگراف",
+};
+
 export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanelProps) {
-  // استیت‌های فرم
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
   const [summary, setSummary] = useState("");
   const [blocks, setBlocks] = useState<IBlock[]>([]);
-  
-  // استیت‌های لیست و لودینگ
+
   const [articles, setArticles] = useState<IArticleData[]>([]);
   const [loading, setLoading] = useState(false);
   const [fetchingList, setFetchingList] = useState(true);
 
-  // دریافت لیست مقالات از سرور (ایمن‌سازی شده)
   const fetchArticles = async () => {
     setFetchingList(true);
     try {
@@ -66,7 +71,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
     fetchArticles();
   }, []);
 
-  // پاک‌سازی فرم و خروج از حالت ویرایش
   const resetForm = () => {
     setEditingId(null);
     setTitle("");
@@ -75,25 +79,21 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
     setBlocks([]);
   };
 
-  // انتخاب مقاله برای ویرایش
   const handleEditClick = (article: IArticleData) => {
     setEditingId(article._id || null);
     setTitle(article.title);
     setSlug(article.slug);
     setSummary(article.summary || "");
-    setBlocks(article.blocks || []);
-    
-    // اسکرول نرم به بالای فرم
+    setBlocks(
+      Array.isArray(article.blocks)
+        ? article.blocks.map((b) => ({ ...b, dir: b.dir || "rtl" }))
+        : []
+    );
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // مدیریت بلوک‌ها
-  const addTextBlock = () => {
-    setBlocks((prev) => [...prev, { type: "text", content: "" }]);
-  };
-
-  const addImageBlock = () => {
-    setBlocks((prev) => [...prev, { type: "image", content: "", caption: "" }]);
+  const addBlock = (type: BlockType) => {
+    setBlocks((prev) => [...prev, { type, content: "", dir: "rtl" }]);
   };
 
   const updateBlock = (index: number, fields: Partial<IBlock>) => {
@@ -108,7 +108,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
     setBlocks((prev) => prev.filter((_, i) => i !== index));
   };
 
-  // ثبت یا به‌روزرسانی مقاله
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title || !slug) {
@@ -119,9 +118,13 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
     setLoading(true);
     try {
       const method = editingId ? "PUT" : "POST";
+      const normalizedBlocks = blocks.map((b) => ({
+        ...b,
+        dir: b.dir || "rtl",
+      }));
       const payload = editingId
-        ? { _id: editingId, title, slug, summary, blocks }
-        : { title, slug, summary, blocks };
+        ? { _id: editingId, title, slug, summary, blocks: normalizedBlocks }
+        : { title, slug, summary, blocks: normalizedBlocks };
 
       const res = await fetch("/api/articles", {
         method,
@@ -130,22 +133,24 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
       });
 
       if (res.ok) {
-        const msg = editingId ? "مقاله با موفقیت به‌روزرسانی شد" : "مقاله جدید با موفقیت ثبت شد";
+        const msg = editingId
+          ? "مقاله با موفقیت به‌روزرسانی شد"
+          : "مقاله جدید با موفقیت ثبت شد";
         if (onShowMessage) onShowMessage("success", msg);
         resetForm();
-        fetchArticles(); // بروزرسانی جدول لیست
+        fetchArticles();
       } else {
         const errorData = await res.json();
-        if (onShowMessage) onShowMessage("error", errorData.message || "خطا در ذخیره‌سازی مقاله");
+        if (onShowMessage)
+          onShowMessage("error", errorData.message || "خطا در ذخیره‌سازی مقاله");
       }
-    } catch (err) {
+    } catch {
       if (onShowMessage) onShowMessage("error", "خطای شبکه یا سرور");
     } finally {
       setLoading(false);
     }
   };
 
-  // حذف مقاله
   const handleDelete = async (id: string, articleTitle: string) => {
     if (!confirm(`آیا از حذف مقاله "${articleTitle}" اطمینان دارید؟`)) return;
 
@@ -156,20 +161,20 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
 
       if (res.ok) {
         if (onShowMessage) onShowMessage("success", "مقاله با موفقیت حذف شد");
-        if (editingId === id) resetForm(); // اگر در حال ویرایش همین مقاله بود فرم خالی شود
+        if (editingId === id) resetForm();
         fetchArticles();
       } else {
         const errorData = await res.json();
-        if (onShowMessage) onShowMessage("error", errorData.message || "خطا در حذف مقاله");
+        if (onShowMessage)
+          onShowMessage("error", errorData.message || "خطا در حذف مقاله");
       }
-    } catch (err) {
+    } catch {
       if (onShowMessage) onShowMessage("error", "خطای ارتباط با سرور");
     }
   };
 
   return (
     <div className="space-y-8" dir="rtl">
-      {/* فرم ثبت / ویرایش مقاله */}
       <div className="bg-surface border border-border rounded-3xl p-6 shadow-sm space-y-6">
         <div className="flex items-center justify-between border-b border-border pb-4">
           <h2 className="text-xl font-bold text-text-primary">
@@ -188,7 +193,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* عنوان مقاله */}
           <div>
             <label className="block text-xs font-bold text-text-secondary mb-1">
               عنوان مقاله
@@ -202,7 +206,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
             />
           </div>
 
-          {/* اسلاگ مقاله */}
           <div>
             <label className="block text-xs font-bold text-text-secondary mb-1">
               اسلاگ (URL)
@@ -217,7 +220,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
             />
           </div>
 
-          {/* خلاصه مقاله */}
           <div>
             <label className="block text-xs font-bold text-text-secondary mb-1">
               خلاصه مقاله (اختیاری)
@@ -231,96 +233,147 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
             />
           </div>
 
-          {/* بلوک‌های محتوا */}
           <div className="pt-2">
             <label className="block text-sm font-bold text-text-primary mb-3">
-              محتوای مقاله (پاراگراف‌ها و تصاویر)
+              محتوای مقاله (۳ مدل تیتر + پاراگراف + جهت نوشتار)
             </label>
 
             <div className="space-y-3">
-              {Array.isArray(blocks) && blocks.map((block, index) => (
-                <div
-                  key={index}
-                  className="p-4 bg-bg border border-border rounded-2xl space-y-3 relative"
-                >
-                  <div className="flex items-center justify-between text-xs font-bold text-text-secondary border-b border-border pb-2">
-                    <span>
-                      {block.type === "text" ? `پاراگراف ${index + 1}` : `تصویر ${index + 1}`}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => removeBlock(index)}
-                      className="text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+              {blocks.map((block, index) => {
+                const currentDir: TextDirection = block.dir || "rtl";
+                const alignClass = currentDir === "ltr" ? "text-left" : "text-right";
 
-                  {block.type === "text" ? (
-                    <textarea
-                      rows={3}
-                      placeholder="متن پاراگراف..."
-                      value={block.content}
-                      onChange={(e) => updateBlock(index, { content: e.target.value })}
-                      className="w-full p-2.5 text-sm bg-surface border border-border rounded-xl focus:outline-none resize-y"
-                    />
-                  ) : (
-                    <div className="space-y-2">
-                      <input
-                        type="text"
-                        placeholder="آدرس تصویر (URL)..."
-                        value={block.content}
-                        onChange={(e) => updateBlock(index, { content: e.target.value })}
-                        className="w-full p-2.5 text-sm bg-surface border border-border rounded-xl focus:outline-none text-left"
-                        dir="ltr"
-                      />
-                      <input
-                        type="text"
-                        placeholder="توضیح زیر عکس (اختیاری)..."
-                        value={block.caption || ""}
-                        onChange={(e) => updateBlock(index, { caption: e.target.value })}
-                        className="w-full p-2 text-xs bg-surface border border-border rounded-xl focus:outline-none"
-                      />
+                return (
+                  <div
+                    key={index}
+                    className="p-4 bg-bg border border-border rounded-2xl space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-text-secondary border-b border-border pb-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>
+                          #{index + 1} — {BLOCK_LABELS[block.type]}
+                        </span>
+
+                        <select
+                          value={block.type}
+                          onChange={(e) =>
+                            updateBlock(index, { type: e.target.value as BlockType })
+                          }
+                          aria-label="نوع بلوک"
+                          className="px-2.5 py-1 text-xs bg-surface text-text-primary border border-border rounded-lg focus:outline-none"
+                        >
+                          <option value="title-lg">تیتر بزرگ</option>
+                          <option value="title-md">تیتر متوسط</option>
+                          <option value="title-sm">تیتر کوچک</option>
+                          <option value="paragraph">پاراگراف</option>
+                        </select>
+
+                        <select
+                          value={currentDir}
+                          onChange={(e) =>
+                            updateBlock(index, {
+                              dir: e.target.value as TextDirection,
+                            })
+                          }
+                          aria-label="جهت نوشتار"
+                          className="px-2.5 py-1 text-xs bg-surface text-text-primary border border-border rounded-lg focus:outline-none"
+                        >
+                          <option value="rtl">راست‌به‌چپ (RTL)</option>
+                          <option value="ltr">چپ‌به‌راست (LTR)</option>
+                        </select>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeBlock(index)}
+                        className="text-rose-500 hover:bg-rose-50 p-1 rounded-lg transition-colors"
+                        title="حذف بلوک"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    {block.type === "paragraph" ? (
+                      <textarea
+                        rows={3}
+                        dir={currentDir}
+                        placeholder="متن پاراگراف..."
+                        value={block.content}
+                        onChange={(e) =>
+                          updateBlock(index, { content: e.target.value })
+                        }
+                        className={`w-full p-2.5 text-sm bg-surface border border-border rounded-xl focus:outline-none resize-y ${alignClass}`}
+                      />
+                    ) : (
+                      <input
+                        type="text"
+                        dir={currentDir}
+                        placeholder={`متن ${BLOCK_LABELS[block.type]}...`}
+                        value={block.content}
+                        onChange={(e) =>
+                          updateBlock(index, { content: e.target.value })
+                        }
+                        className={`w-full p-2.5 text-sm font-bold bg-surface border border-border rounded-xl focus:outline-none ${alignClass}`}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </div>
 
-            {/* دکمه‌های افزودن بلوک */}
-            <div className="flex items-center gap-3 mt-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
               <button
                 type="button"
-                onClick={addTextBlock}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
+                onClick={() => addBlock("title-lg")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
               >
-                <Plus className="w-4 h-4 text-secondary" />
-                <span>افزودن پاراگراف</span>
+                <Heading1 className="w-4 h-4 text-primary" />
+                <span>تیتر بزرگ</span>
               </button>
 
               <button
                 type="button"
-                onClick={addImageBlock}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
+                onClick={() => addBlock("title-md")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
               >
-                <ImageIcon className="w-4 h-4 text-accent" />
-                <span>افزودن تصویر</span>
+                <Heading1 className="w-4 h-4 text-secondary" />
+                <span>تیتر متوسط</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock("title-sm")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
+              >
+                <Heading1 className="w-4 h-4 text-accent" />
+                <span>تیتر کوچک</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock("paragraph")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
+              >
+                <AlignRight className="w-4 h-4 text-secondary" />
+                <span>پاراگراف</span>
               </button>
             </div>
           </div>
 
-          {/* دکمه اصلی ثبت / ذخیره */}
           <button
             type="submit"
             disabled={loading}
             className="w-full py-3 bg-primary text-white font-bold rounded-xl hover:opacity-95 transition-opacity disabled:opacity-50 mt-4"
           >
-            {loading ? "در حال ذخیره‌سازی..." : editingId ? "ذخیره تغییرات" : "ثبت مقاله"}
+            {loading
+              ? "در حال ذخیره‌سازی..."
+              : editingId
+              ? "ذخیره تغییرات"
+              : "ثبت مقاله"}
           </button>
         </form>
       </div>
 
-      {/* جدول / لیست مقالات ثبت‌شده */}
       <div className="bg-surface border border-border rounded-3xl p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between pb-2 border-b border-border">
           <h3 className="text-lg font-bold text-text-primary">مدیریت مقالات موجود</h3>
@@ -334,9 +387,13 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
         </div>
 
         {fetchingList ? (
-          <p className="text-xs text-text-secondary text-center py-6">در حال دریافت مقالات...</p>
-        ) : !Array.isArray(articles) || articles.length === 0 ? (
-          <p className="text-xs text-text-secondary text-center py-6">هنوز مقاله‌ای ثبت نشده است.</p>
+          <p className="text-xs text-text-secondary text-center py-6">
+            در حال دریافت مقالات...
+          </p>
+        ) : articles.length === 0 ? (
+          <p className="text-xs text-text-secondary text-center py-6">
+            هنوز مقاله‌ای ثبت نشده است.
+          </p>
         ) : (
           <div className="space-y-3">
             {articles.map((item) => (
@@ -354,7 +411,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">
-                  {/* دکمه ویرایش */}
                   <button
                     onClick={() => handleEditClick(item)}
                     className="p-2 bg-surface hover:bg-secondary/10 text-secondary border border-border rounded-xl transition-colors"
@@ -363,7 +419,6 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
                     <Edit className="w-4 h-4" />
                   </button>
 
-                  {/* دکمه حذف */}
                   <button
                     onClick={() => item._id && handleDelete(item._id, item.title)}
                     className="p-2 bg-surface hover:bg-rose-50 text-rose-500 border border-border rounded-xl transition-colors"

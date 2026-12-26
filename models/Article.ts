@@ -1,11 +1,12 @@
-// مسیر فایل: models/Article.ts
-
 import mongoose, { Schema, Document } from "mongoose";
 
+export type BlockType = "title-lg" | "title-md" | "title-sm" | "paragraph";
+export type TextDirection = "rtl" | "ltr";
+
 export interface IBlock {
-  type: "text" | "image";
+  type: BlockType;
   content: string;
-  caption?: string;
+  dir?: TextDirection;
 }
 
 export interface IArticle extends Document {
@@ -13,16 +14,29 @@ export interface IArticle extends Document {
   slug: string;
   summary?: string;
   likes: number;
+  likedIPs?: string[];
   blocks: IBlock[];
   createdAt: Date;
   updatedAt: Date;
 }
 
-const BlockSchema = new Schema<IBlock>({
-  type: { type: String, enum: ["text", "image"], required: true, default: "text" },
-  content: { type: String, required: true },
-  caption: { type: String },
-});
+const BlockSchema = new Schema<IBlock>(
+  {
+    type: {
+      type: String,
+      enum: ["title-lg", "title-md", "title-sm", "paragraph"],
+      required: true,
+      default: "paragraph",
+    },
+    content: { type: String, required: true },
+    dir: {
+      type: String,
+      enum: ["rtl", "ltr"],
+      default: "rtl",
+    },
+  },
+  { _id: false }
+);
 
 const ArticleSchema = new Schema<IArticle>(
   {
@@ -30,10 +44,14 @@ const ArticleSchema = new Schema<IArticle>(
     slug: { type: String, required: true, unique: true },
     summary: { type: String },
     likes: { type: Number, default: 0 },
+    likedIPs: { type: [String], default: [] },
     blocks: [BlockSchema],
   },
   { timestamps: true }
 );
 
-export default mongoose.models.Article ||
-  mongoose.model<IArticle>("Article", ArticleSchema);
+if (mongoose.models.Article) {
+  delete mongoose.models.Article;
+}
+
+export default mongoose.model<IArticle>("Article", ArticleSchema);

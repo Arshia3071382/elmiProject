@@ -1,11 +1,13 @@
-
 import React from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Calendar, Heart, ExternalLink } from "lucide-react";
 import dbConnect from "./../../../../lib/dbConnect";
-import Article, { IArticle, IBlock } from "./../../../../models/Article";
+import Article, {
+  IArticle,
+  IBlock,
+  TextDirection,
+} from "./../../../../models/Article";
 import Container from "@/component/Container";
 
 export const dynamic = "force-dynamic";
@@ -66,7 +68,6 @@ export default async function ArticleDetailsPage({ params }: PageProps) {
     >
       <Container>
         <div className="max-w-3xl mx-auto w-full text-right">
-          {/* دکمه بازگشت */}
           <div className="mb-8">
             <Link
               href="/curiosity"
@@ -77,7 +78,6 @@ export default async function ArticleDetailsPage({ params }: PageProps) {
             </Link>
           </div>
 
-          {/* هدر مقاله */}
           <header className="bg-surface rounded-3xl p-6 sm:p-8 border border-border shadow-sm mb-8 break-words overflow-hidden text-right">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-[iranBold] text-primary leading-tight mb-4 break-words text-right">
               {article.title}
@@ -104,65 +104,82 @@ export default async function ArticleDetailsPage({ params }: PageProps) {
             </div>
           </header>
 
-          {/* محتوای بلوکی ساده */}
-          <div className="bg-surface rounded-3xl p-6 sm:p-8 border border-border shadow-sm space-y-6 overflow-hidden w-full text-right">
+          <div className="bg-surface rounded-3xl p-6 sm:p-8 border border-border shadow-sm space-y-5 overflow-hidden w-full">
             {article.blocks && article.blocks.length > 0 ? (
               article.blocks.map((block: IBlock, index: number) => {
-                if (block.type === "text") {
-                  const isLink =
-                    block.content.startsWith("http://") ||
-                    block.content.startsWith("https://");
+                const blockDir: TextDirection = block.dir || "rtl";
+                const alignClass = blockDir === "ltr" ? "text-left" : "text-right";
 
-                  if (isLink) {
-                    return (
-                      <div
-                        key={index}
-                        className="my-3 p-3 bg-bg rounded-xl border border-border text-right"
-                      >
-                        <a
-                          href={block.content}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-2 text-secondary hover:underline font-bold text-sm break-all"
-                          dir="ltr"
-                        >
-                          <ExternalLink className="w-4 h-4 shrink-0" />
-                          <span>{truncateUrl(block.content)}</span>
-                        </a>
-                      </div>
-                    );
-                  }
-
+                if (block.type === "title-lg") {
                   return (
-                    <p
+                    <h2
                       key={index}
-                      className="text-text-primary text-base sm:text-lg leading-loose whitespace-pre-line break-words text-right w-full overflow-hidden"
+                      dir={blockDir}
+                      className={`text-2xl sm:text-3xl font-[iranBold] text-primary leading-snug pt-3 break-words ${alignClass}`}
                     >
                       {block.content}
-                    </p>
+                    </h2>
                   );
                 }
 
-                if (block.type === "image") {
+                if (block.type === "title-md") {
                   return (
-                    <figure key={index} className="my-6 w-full overflow-hidden">
-                      <div className="relative w-full h-64 sm:h-96 rounded-2xl overflow-hidden border border-border shadow-sm">
-                        <img
-                          src={block.content}
-                          alt={block.caption || article.title}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      {block.caption && (
-                        <figcaption className="text-center text-xs text-text-secondary mt-2 break-words">
-                          {block.caption}
-                        </figcaption>
-                      )}
-                    </figure>
+                    <h3
+                      key={index}
+                      dir={blockDir}
+                      className={`text-xl sm:text-2xl font-[iranBold] text-primary leading-snug pt-2 break-words ${alignClass}`}
+                    >
+                      {block.content}
+                    </h3>
                   );
                 }
 
-                return null;
+                if (block.type === "title-sm") {
+                  return (
+                    <h4
+                      key={index}
+                      dir={blockDir}
+                      className={`text-lg sm:text-xl font-bold text-secondary leading-snug pt-1 break-words ${alignClass}`}
+                    >
+                      {block.content}
+                    </h4>
+                  );
+                }
+
+                const isLink =
+                  block.content.startsWith("http://") ||
+                  block.content.startsWith("https://");
+
+                if (isLink) {
+                  return (
+                    <div
+                      key={index}
+                      dir={blockDir}
+                      className={`my-3 p-3 bg-bg rounded-xl border border-border ${alignClass}`}
+                    >
+                      <a
+                        href={block.content}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 text-secondary hover:underline font-bold text-sm break-all"
+                        dir="ltr"
+                      >
+                        <ExternalLink className="w-4 h-4 shrink-0" />
+                        <span>{truncateUrl(block.content)}</span>
+                      </a>
+                    </div>
+                  );
+                }
+
+                return (
+                  <p
+                    key={index}
+                    dir={blockDir}
+                    className={`text-text-primary text-base sm:text-lg leading-loose whitespace-pre-line break-words w-full overflow-hidden ${alignClass}`}
+                  >
+                    {block.content}
+                  </p>
+                );
               })
             ) : (
               <p className="text-text-secondary text-center py-6">

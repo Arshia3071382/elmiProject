@@ -1,13 +1,28 @@
-// Student item component
 import { User, CheckCircle2 } from "lucide-react";
 import { IStudentResult, toPersianDigits } from "./constants";
 
 interface StudentItemProps {
   student: IStudentResult;
+  scoringMode?: "percentage" | "score";
+  maxTotalScore?: number;
   onSelect: (student: IStudentResult) => void;
 }
 
-export default function StudentItem({ student, onSelect }: StudentItemProps) {
+export default function StudentItem({
+  student,
+  scoringMode = "percentage",
+  maxTotalScore = 100,
+  onSelect,
+}: StudentItemProps) {
+  const studentRecord = student as unknown as Record<string, unknown>;
+  const mode =
+    studentRecord.scoringMode === "score" || studentRecord.scoringMode === "percentage"
+      ? (studentRecord.scoringMode as "percentage" | "score")
+      : scoringMode;
+
+  const totalScore =
+    typeof studentRecord.totalScore === "number" ? studentRecord.totalScore : 0;
+
   return (
     <div
       onClick={() => onSelect(student)}
@@ -32,6 +47,17 @@ export default function StudentItem({ student, onSelect }: StudentItemProps) {
           <span className="text-xs bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg font-bold">
             رتبه: {toPersianDigits(student.rank)}
           </span>
+        ) : null}
+
+        {mode === "score" ? (
+          <div className="text-left">
+            <span className="text-[10px] text-slate-400 block font-[iranSans-r]">
+              جمع نمرات
+            </span>
+            <span className="text-sm font-black text-emerald-700 font-mono">
+              {toPersianDigits(totalScore)} / {toPersianDigits(maxTotalScore)}
+            </span>
+          </div>
         ) : null}
 
         <div className="text-left">
