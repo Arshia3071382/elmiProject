@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Trophy, Award, Star } from "lucide-react";
+import { Trophy, HeartHandshake, Sparkles } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import Container from "./Container";
 
 export default function EliteLeagueBanner() {
@@ -68,7 +69,7 @@ export default function EliteLeagueBanner() {
               ? "border-[#F97316]/40 shadow-[0_0_60px_rgba(249,115,22,0.18)]"
               : currentSlide === 1
               ? "border-emerald-300/50 shadow-[0_0_80px_rgba(34,197,94,0.15)]"
-              : "border-amber-400/60 shadow-[0_0_80px_rgba(251,191,36,0.25)]"
+              : "border-rose-200/80 shadow-[0_0_70px_rgba(225,29,72,0.12)]"
           }
         `}
           initial={{ opacity: 1 }}
@@ -174,75 +175,62 @@ export default function EliteLeagueBanner() {
             )}
           </AnimatePresence>
 
-          {/* پس‌زمینه اسلاید سوم (لوکس، گرم و هیجان‌انگیز برنزی-کهربایی با درخشش طلایی و سفید) */}
+          {/* پس‌زمینه اسلاید سوم: پویش مهربانی با هاله‌های قرمز یواش و کم‌رنگ */}
           <AnimatePresence mode="wait">
             {currentSlide === 2 && (
               <motion.div
                 key="bg-3"
-                className="absolute inset-0 pointer-events-none overflow-hidden z-0"
-                style={{
-                  background:
-                    "linear-gradient(135deg, #2A1705 0%, #150C03 50%, #1F1002 100%)",
-                }}
+                className="absolute inset-0 pointer-events-none overflow-hidden z-0 bg-white"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.5 }}
               >
-                {/* نورهای متحرک و پویا جهت ایجاد هیجان */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    background:
+                      "radial-gradient(circle at center, rgba(220, 38, 38, 0.07) 0%, rgba(244, 63, 94, 0.035) 55%, rgba(255, 255, 255, 0) 85%)",
+                  }}
+                />
                 <motion.div
                   animate={{
-                    scale: [1, 1.2, 1],
-                    opacity: [0.3, 0.5, 0.3],
+                    scale: [0.96, 1.12, 0.96],
+                    opacity: [0.12, 0.25, 0.12],
+                  }}
+                  transition={{
+                    duration: 5.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[480px] h-[480px] bg-red-300/20 rounded-full blur-3xl"
+                />
+                <motion.div
+                  animate={{
+                    scale: [1.08, 0.94, 1.08],
+                    opacity: [0.1, 0.22, 0.1],
                     x: [-20, 20, -20],
+                  }}
+                  transition={{
+                    duration: 6.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute -top-24 right-1/3 w-80 h-80 bg-rose-300/20 rounded-full blur-3xl"
+                />
+                <motion.div
+                  animate={{
+                    scale: [0.94, 1.1, 0.94],
+                    opacity: [0.1, 0.2, 0.1],
+                    y: [-16, 16, -16],
                   }}
                   transition={{
                     duration: 7,
                     repeat: Infinity,
                     ease: "easeInOut",
                   }}
-                  className="absolute -top-24 left-1/3 w-96 h-96 bg-amber-500/20 rounded-full blur-3xl"
+                  className="absolute -bottom-24 left-1/4 w-80 h-80 bg-red-200/25 rounded-full blur-3xl"
                 />
-                <motion.div
-                  animate={{
-                    scale: [1.1, 0.9, 1.1],
-                    opacity: [0.2, 0.4, 0.2],
-                    y: [-15, 15, -15],
-                  }}
-                  transition={{
-                    duration: 8,
-                    repeat: Infinity,
-                    ease: "easeInOut",
-                  }}
-                  className="absolute -bottom-24 right-1/4 w-80 h-80 bg-yellow-600/15 rounded-full blur-3xl"
-                />
-
-                {/* ذرات درخشان ملایم شبیه به ستاره‌های طلایی و سفید کوچک */}
-                {[...Array(15)].map((_, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{
-                      y: Math.random() * 120,
-                      x: Math.random() * 1200,
-                      opacity: 0.2,
-                      scale: Math.random() * 0.8 + 0.5,
-                    }}
-                    animate={{
-                      opacity: [0.2, 0.9, 0.2],
-                      scale: [0.8, 1.3, 0.8],
-                    }}
-                    transition={{
-                      duration: 2 + Math.random() * 2,
-                      repeat: Infinity,
-                      delay: Math.random() * 2,
-                    }}
-                    className="absolute w-1 h-1 bg-amber-200 rounded-full shadow-[0_0_8px_rgba(251,191,36,0.8)]"
-                    style={{
-                      top: `${Math.random() * 100}%`,
-                      left: `${i * 7}%`,
-                    }}
-                  />
-                ))}
               </motion.div>
             )}
           </AnimatePresence>
@@ -381,50 +369,55 @@ export default function EliteLeagueBanner() {
                     </a>
                   </motion.div>
                 ) : (
-                  /* صفحه سوم: معرفی رتبه برتر (با پس‌زمینه گرم برنزی-کهربایی، پالت طلایی و سفید) */
+                  /* صفحه سوم: پویش مهربانی */
                   <motion.div
                     key="slide-3"
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -10 }}
                     transition={{ duration: 0.4 }}
-                    className="w-full flex items-center justify-between px-2 sm:px-6"
+                    className="w-full flex items-center justify-center"
                   >
-                    <div className="flex items-center gap-3 sm:gap-5">
-                      {/* تصویر عمودی رتبه برتر با قاب طلایی روشن */}
-                      <div className="relative h-[65px] w-[50px] sm:h-[105px] sm:w-[80px] shrink-0 rounded-xl overflow-hidden border-2 border-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.4)] bg-[#1a0f02]">
-                        <Image
-                          src="/image/bartar.jpeg"
-                          alt="آقای مهدی نجفی - رتبه ۶ کشوری کنکور"
-                          fill
-                          sizes="(max-width: 640px) 50px, 80px"
-                          className="object-cover"
-                        />
-                      </div>
+                    <Link
+                      href="/donate"
+                      aria-label="ورود به صفحه پویش مهربانی"
+                      dir="rtl"
+                      className="group flex items-center justify-between w-full max-w-3xl px-2 sm:px-6 py-1 transition-all duration-300 hover:scale-[1.02]"
+                    >
+                      <div className="flex items-center gap-3 sm:gap-5">
+                        <motion.div
+                          animate={{
+                            boxShadow: [
+                              "0 0 0px rgba(220,38,38,0.06)",
+                              "0 0 20px rgba(220,38,38,0.18)",
+                              "0 0 0px rgba(220,38,38,0.06)",
+                            ],
+                          }}
+                          transition={{
+                            duration: 4.5,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                          className="relative flex h-[48px] w-[48px] sm:h-[75px] sm:w-[75px] shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border border-rose-200/80 bg-rose-50/70 text-red-600"
+                        >
+                          <HeartHandshake className="w-6 h-6 sm:w-9 sm:h-9 text-red-600" />
+                        </motion.div>
 
-                      {/* اطلاعات رتبه برتر با متن‌های سفید و طلایی */}
-                      <div className="flex flex-col justify-center text-right">
-                        <div className="flex items-center gap-1.5 mb-0.5 sm:mb-1">
-                          <span className="text-[10px] sm:text-xs font-bold text-amber-200 bg-amber-500/20 border border-amber-300/40 px-2 py-0.5 rounded-md shadow-sm">
-                            افتخار مجموعه علمی منتظران
-                          </span>
-                          <Star className="w-3 h-3 text-amber-300 fill-amber-300 hidden sm:block" />
+                        <div className="flex flex-col justify-center text-right">
+                          <h3 className="text-base sm:text-2xl lg:text-3xl font-black text-[#7f1d1d] tracking-wide">
+                            پویش مهربانی
+                          </h3>
+
+                          <p className="text-[11px] sm:text-sm text-rose-900/75 font-medium mt-0.5">
+                            پویشی برای ارتقای سطح علمی دانش آموزان
+                          </p>
                         </div>
-
-                        <h3 className="text-sm sm:text-xl lg:text-2xl font-black text-white tracking-wide">
-                          آقای <span className="text-amber-300 drop-shadow-[0_0_10px_rgba(252,211,77,0.5)]">مهدی نجفی</span>
-                        </h3>
-
-                        <p className="text-[11px] sm:text-sm text-slate-100 font-medium mt-0.5">
-                          کسب <span className="text-amber-300 font-bold">رتبه ۶ کشوری</span> کنکور سراسری ۱۴۰۵ (رشته ریاضی)
-                        </p>
                       </div>
-                    </div>
 
-                    {/* آیکون مدال با بک‌گراند و درخشش هماهنگ */}
-                    <div className="hidden md:flex h-12 w-12 items-center justify-center rounded-2xl bg-[#351e06] border border-amber-300/60 text-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.3)] shrink-0">
-                      <Award className="w-6 h-6 text-amber-300" />
-                    </div>
+                      <div className="flex h-[38px] w-[38px] sm:h-[55px] sm:w-[55px] shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border-2 border-rose-200/80 bg-rose-50/70 text-red-600 shadow-sm transition-all duration-300 group-hover:bg-red-600 group-hover:text-white group-hover:shadow-lg group-hover:border-red-400">
+                        <Sparkles className="h-4 w-4 sm:h-6 sm:w-6" />
+                      </div>
+                    </Link>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -454,7 +447,7 @@ export default function EliteLeagueBanner() {
                 onClick={() => setCurrentSlide(2)}
                 className={`h-1.5 rounded-full transition-all ${
                   currentSlide === 2
-                    ? "bg-amber-300 w-5 sm:w-8"
+                    ? "bg-red-600/80 w-5 sm:w-8"
                     : "bg-slate-400/60 w-1.5"
                 }`}
                 aria-label="صفحه سوم"
