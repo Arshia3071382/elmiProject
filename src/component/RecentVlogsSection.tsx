@@ -20,8 +20,7 @@ const VLOGS: VlogItem[] = [
     tag: "اردوی علمی",
     title: "پارک علم و فناوری پردیس",
     description: "ورود به دنیای فناوری‌های پیشرفته",
-    videoSrc:
-      "/video/pardis.mp4",
+    videoSrc: "/video/pardis.mp4",
     poster: "/image/about/ordoP.jpg",
     accent: "sky",
   },
@@ -30,8 +29,7 @@ const VLOGS: VlogItem[] = [
     tag: "آزمایشگاه میدانی",
     title: "جمعه انفجارات نیتروژنی",
     description: "تست موشک نیتروژنی و فیزیک کاربردی",
-    videoSrc:
-      "/video/nit.mp4",
+    videoSrc: "/video/nit.mp4",
     poster: "/image/about/ordoP2.jpg",
     accent: "emerald",
   },
@@ -39,9 +37,11 @@ const VLOGS: VlogItem[] = [
 
 function VlogEditorialCard({
   item,
+  reversedMobile = false,
   offsetClass = "",
 }: {
   item: VlogItem;
+  reversedMobile?: boolean;
   offsetClass?: string;
 }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -67,8 +67,6 @@ function VlogEditorialCard({
         setProgress(charged);
 
         if (entry.isIntersecting && ratio >= 0.35) {
-          video.muted = true;
-          setIsMuted(true);
           video.play().catch(() => {});
         } else {
           video.pause();
@@ -112,18 +110,23 @@ function VlogEditorialCard({
       />
 
       {/* ویدیوی عمودی جمع‌وجور */}
-      <div className="relative w-28 sm:w-36 shrink-0 aspect-[9/16] overflow-hidden rounded-[1.4rem] bg-slate-900">
+      <div
+        className={`relative w-28 sm:w-36 shrink-0 aspect-[9/16] overflow-hidden rounded-[1.4rem] bg-slate-900 ${
+          reversedMobile ? "order-2" : "order-1"
+        }`}
+      >
         <video
           ref={videoRef}
           src={item.videoSrc}
           poster={item.poster}
           autoPlay
           loop
-          muted
+          muted={isMuted}
           playsInline
           preload="metadata"
           disablePictureInPicture
           controlsList="nodownload noplaybackrate noremoteplayback"
+          onError={() => console.error("خطا در بارگذاری ویدیو:", item.videoSrc)}
           className="h-full w-full object-cover pointer-events-none"
         />
 
@@ -144,7 +147,11 @@ function VlogEditorialCard({
       </div>
 
       {/* متن مینیمال + نوار پیشرفت ظریف */}
-      <div className="min-w-0 flex-1 py-1 text-right">
+      <div
+        className={`min-w-0 flex-1 py-1 text-right ${
+          reversedMobile ? "order-1" : "order-2"
+        }`}
+      >
         <span
           className={`inline-block text-[11px] font-[iranBold] mb-1.5 ${
             isSky ? "text-sky-600" : "text-emerald-600"
@@ -192,12 +199,16 @@ export default function RecentVlogsSection() {
           <h2 className="text-2xl sm:text-3xl font-[iranBold] text-slate-900 mb-2">
             تازه‌ترین قاب‌های منتظران
           </h2>
-       
+         
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
-          <VlogEditorialCard item={VLOGS[0]} />
-          <VlogEditorialCard item={VLOGS[1]} offsetClass="lg:mt-6" />
+          <VlogEditorialCard item={VLOGS[0]} reversedMobile={false} />
+          <VlogEditorialCard
+            item={VLOGS[1]}
+            reversedMobile={true}
+            offsetClass="lg:mt-6"
+          />
         </div>
       </Container>
     </section>
