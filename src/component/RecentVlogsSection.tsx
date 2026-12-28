@@ -20,7 +20,8 @@ const VLOGS: VlogItem[] = [
     tag: "اردوی علمی",
     title: "پارک علم و فناوری پردیس",
     description: "ورود به دنیای فناوری‌های پیشرفته",
-    videoSrc: "/video/pardis.mp4",
+    videoSrc:
+      "https://wizokzzmzlxwobjycaqt.supabase.co/storage/v1/object/public/video/pardis.mp4",
     poster: "/image/about/ordoP.jpg",
     accent: "sky",
   },
@@ -29,7 +30,8 @@ const VLOGS: VlogItem[] = [
     tag: "آزمایشگاه میدانی",
     title: "جمعه انفجارات نیتروژنی",
     description: "تست موشک نیتروژنی و فیزیک کاربردی",
-    videoSrc: "/video/nit.mp4",
+    videoSrc:
+      "https://wizokzzmzlxwobjycaqt.supabase.co/storage/v1/object/public/video/nit.mp4",
     poster: "/image/about/ordoP2.jpg",
     accent: "emerald",
   },
@@ -199,7 +201,9 @@ export default function RecentVlogsSection() {
           <h2 className="text-2xl sm:text-3xl font-[iranBold] text-slate-900 mb-2">
             تازه‌ترین قاب‌های منتظران
           </h2>
-         
+          <p className="text-xs sm:text-sm font-[iranSans-r] text-slate-500">
+            پخش خودکار با اسکرول؛ برای شنیدن صدا لمس کنید
+          </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-start">
