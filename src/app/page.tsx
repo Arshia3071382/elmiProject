@@ -4,7 +4,6 @@ import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useIsPWA } from "./../../hooks/useIsPWA";
-import { HelpCircle } from "lucide-react"; // اضافه کردن آیکون راهنما
 
 // کامپوننت‌های ضروری وب
 import Preloader from "@/component/Preloader";
@@ -12,33 +11,53 @@ import HeroSec from "@/component/HeroSec";
 import StudentAuthButtons from "@/component/auth/StudentAuthButtons";
 import EliteLeagueBanner from "@/component/EliteLeagueBanner";
 import ScrollAnimation from "@/component/ScrollAnimation";
+import RecentVlogsSection from "@/component/RecentVlogsSection";
+import Container from "@/component/Container";
 
 // مودال‌های احراز هویت
 import StudentLoginModal from "@/component/auth/StudentLoginModal";
 import StudentRegisterModal from "@/component/auth/StudentRegisterModal";
 
-// کامپوننت‌های PWA و پریلودر اختصاصی اپ
+// کامپوننت‌های PWA
 import AppCountdownBanner from "@/component/app/AppCountdownBanner";
 import AppQuickActions from "@/component/app/AppQuickActions";
 import AppLeagueCard from "@/component/app/AppLeagueCard";
 import AppQuickAccess from "@/component/app/AppQuickAccess";
-import AppPreloader from "@/component/app/AppPreloader";
 import AppStories from "@/component/app/AppStories";
 
-const CounterStats = dynamic(() => import("@/component/CounterStats"), { ssr: false });
-const ScienceHub = dynamic(() => import("@/component/ScienceHub"), { ssr: false });
-const PuzzleActionSection = dynamic(() => import("@/component/PuzzleButton"), { ssr: false });
-const PopularClasses = dynamic(() => import("@/component/classBox/PopularClasses"), { ssr: false });
-const StudentComments = dynamic(() => import("@/component/StudentComments"), { ssr: false });
-const Questions = dynamic(() => import("@/component/Questions"), { ssr: false });
+const CounterStats = dynamic(() => import("@/component/CounterStats"), {
+  ssr: false,
+});
+const ScienceHub = dynamic(() => import("@/component/ScienceHub"), {
+  ssr: false,
+});
+const PuzzleActionSection = dynamic(() => import("@/component/PuzzleButton"), {
+  ssr: false,
+});
+const PopularClasses = dynamic(
+  () => import("@/component/classBox/PopularClasses"),
+  { ssr: false },
+);
+const StudentComments = dynamic(() => import("@/component/StudentComments"), {
+  ssr: false,
+});
+const Questions = dynamic(() => import("@/component/Questions"), {
+  ssr: false,
+});
 
 const getScientificBadgeInfo = (score: number) => {
-  if (score <= 500) return { title: "بدون سطح", imageUrl: "/image/levels/le7.png" };
-  if (score <= 2500) return { title: "شهید رضایی نژاد", imageUrl: "/image/levels/le1.png" };
-  if (score <= 5000) return { title: "شهید علیمحمدی", imageUrl: "/image/levels/le2.png" };
-  if (score <= 7500) return { title: "شهید احمدی روشن", imageUrl: "/image/levels/le3.png" };
-  if (score <= 10000) return { title: "شهید شهریاری", imageUrl: "/image/levels/le4.png" };
-  if (score <= 12500) return { title: "شهید طهرانی مقدم", imageUrl: "/image/levels/le5.png" };
+  if (score <= 500)
+    return { title: "بدون سطح", imageUrl: "/image/levels/le7.png" };
+  if (score <= 2500)
+    return { title: "شهید رضایی نژاد", imageUrl: "/image/levels/le1.png" };
+  if (score <= 5000)
+    return { title: "شهید علیمحمدی", imageUrl: "/image/levels/le2.png" };
+  if (score <= 7500)
+    return { title: "شهید احمدی روشن", imageUrl: "/image/levels/le3.png" };
+  if (score <= 10000)
+    return { title: "شهید شهریاری", imageUrl: "/image/levels/le4.png" };
+  if (score <= 12500)
+    return { title: "شهید طهرانی مقدم", imageUrl: "/image/levels/le5.png" };
   return { title: "شهید فخری زاده", imageUrl: "/image/levels/le6.png" };
 };
 
@@ -49,7 +68,10 @@ function ExistingWebsiteHome() {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && sessionStorage.getItem("hasSeenPreloader")) {
+    if (
+      typeof window !== "undefined" &&
+      sessionStorage.getItem("hasSeenPreloader")
+    ) {
       setIsLoaded(true);
     }
   }, []);
@@ -67,34 +89,50 @@ function ExistingWebsiteHome() {
   return (
     <>
       <Preloader onComplete={() => setIsLoaded(true)} />
-      <div dir="rtl" className="w-full dir-rtl text-right overflow-x-hidden flex-grow bg-white pb-16 sm:pb-24">
-        <div className="space-y-6 sm:space-y-10 pt-4 sm:pt-6 Container mb-12 sm:mb-20">
-          <HeroSec isLoaded={true} />
-          <div className="mt-8 sm:mt-16">
-            <StudentAuthButtons 
-              onOpenLoginModal={() => setIsLoginModalOpen(true)}
-              onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
-            />
-          </div>
-          <EliteLeagueBanner />
+      <div
+        dir="rtl"
+        className="w-full text-right overflow-x-hidden flex-grow bg-white pb-16 sm:pb-24"
+      >
+        <div className="space-y-6 sm:space-y-10 pt-4 sm:pt-6 mb-12 sm:mb-20">
+          <Container>
+            <HeroSec isLoaded={true} />
+            <div className="mt-8 sm:mt-16">
+              <StudentAuthButtons
+                onOpenLoginModal={() => setIsLoginModalOpen(true)}
+                onOpenRegisterModal={() => setIsRegisterModalOpen(true)}
+              />
+            </div>
+            <EliteLeagueBanner />
+          </Container>
         </div>
 
         {isLoaded && (
-          <div className="space-y-12 mt-30 sm:mt-40 sm:space-y-24">
-            <ScrollAnimation direction="up" delay={0.05}><CounterStats /></ScrollAnimation>
-            <div className="mt-30 sm:mt-40">
-              <ScrollAnimation direction="up" delay={0.1}><ScienceHub /></ScrollAnimation>
-            </div>
-            <div className="mt-30 sm:mt-40">
-              <ScrollAnimation direction="up" delay={0.15}><PuzzleActionSection /></ScrollAnimation>
-            </div>
-            <div className="mt-30 sm:mt-40">
-              <ScrollAnimation direction="up" delay={0.2}><PopularClasses /></ScrollAnimation>
-            </div>
-            <div className="mt-30 sm:mt-35">
-              <ScrollAnimation direction="up" delay={0.25}><StudentComments /></ScrollAnimation>
-            </div>
-            <ScrollAnimation direction="up" delay={0.3}><Questions /></ScrollAnimation>
+          <div className="space-y-16 sm:space-y-24">
+            <ScrollAnimation direction="up" delay={0.05}>
+              <CounterStats />
+            </ScrollAnimation>
+
+            <RecentVlogsSection />
+
+            <ScrollAnimation direction="up" delay={0.1}>
+              <ScienceHub />
+            </ScrollAnimation>
+
+            <ScrollAnimation direction="up" delay={0.15}>
+              <PuzzleActionSection />
+            </ScrollAnimation>
+
+            <ScrollAnimation direction="up" delay={0.2}>
+              <PopularClasses />
+            </ScrollAnimation>
+
+            <ScrollAnimation direction="up" delay={0.25}>
+              <StudentComments />
+            </ScrollAnimation>
+
+            <ScrollAnimation direction="up" delay={0.3}>
+              <Questions />
+            </ScrollAnimation>
           </div>
         )}
       </div>
@@ -123,7 +161,7 @@ function ExistingWebsiteHome() {
   );
 }
 
-// نسخه PWA (اپلیکیشن موبایل) همراه با AppPreloader اختصاصی
+// نسخه PWA (اپلیکیشن موبایل)
 function PWAAppHome() {
   const router = useRouter();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -170,8 +208,8 @@ function PWAAppHome() {
         cache: "no-store",
         headers: {
           "Cache-Control": "no-cache, no-store, must-revalidate",
-          "Pragma": "no-cache",
-          "Expires": "0",
+          Pragma: "no-cache",
+          Expires: "0",
         },
       });
 
@@ -277,7 +315,7 @@ function PWAAppHome() {
           medalTitle={studentData.medalTitle}
         />
 
-       <AppQuickAccess />
+        <AppQuickAccess />
       </div>
 
       <StudentLoginModal
@@ -307,7 +345,6 @@ function PWAAppHome() {
 // کامپوننت اصلی مدیریت مسیر که نسخه وب و PWA را تفکیک می‌کند
 export default function Home() {
   const { isPWA, isMounted } = useIsPWA();
-  const router = useRouter();
 
   if (!isMounted) {
     return <div className="min-h-screen bg-white" />;
@@ -316,8 +353,6 @@ export default function Home() {
   return (
     <div className="relative min-h-screen flex flex-col">
       {isPWA ? <PWAAppHome /> : <ExistingWebsiteHome />}
-
-     
     </div>
   );
 }

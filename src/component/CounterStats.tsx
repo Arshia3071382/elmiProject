@@ -96,7 +96,7 @@ function CounterItem({
 export default function CounterStats() {
   const stats = [
     {
-      target: 900,
+      target: 600,
       label: "دانش آموختگان",
       prefix: "+",
       icon: <GraduationCap className="w-8 h-8 text-blue-600" />,
@@ -111,7 +111,7 @@ export default function CounterStats() {
     },
     {
       target: 150,
-      label: "دوره‌های مجازی",
+      label: "کلاس های مجازی",
       suffix: "جلسه",
       icon: <Laptop className="w-8 h-8 text-cyan-600" />,
       bgColor: "#ECFEFF",
