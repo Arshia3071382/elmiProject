@@ -34,7 +34,7 @@ export default function ArticlesSection() {
   }, []);
 
   const handleLike = async (e: React.MouseEvent, id: string) => {
-    e.preventDefault(); // جلوگیری از ریدایرکت هنگام کلیک روی دکمه لایک
+    e.preventDefault();
     if (likedIds.includes(id)) return;
 
     try {
@@ -55,8 +55,6 @@ export default function ArticlesSection() {
   return (
     <section className="py-12 bg-gradient-to-b from-gray-50/50 to-white dir-rtl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
-        {/* هدر بخش */}
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 bg-amber-50 text-amber-700 text-xs font-bold rounded-full mb-3 border border-amber-200">
@@ -72,7 +70,6 @@ export default function ArticlesSection() {
           </div>
         </div>
 
-        {/* شبکه‌بندی کارت‌های سوال */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {articles.map((article) => {
             const isLiked = likedIds.includes(article._id);
@@ -80,11 +77,10 @@ export default function ArticlesSection() {
             return (
               <Link
                 key={article._id}
-                href={`/articles/${article.slug}`}
+                href={`/articles/${encodeURIComponent(article.slug)}`}
                 className="group bg-white rounded-2xl p-6 border border-gray-100 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
               >
                 <div>
-                  {/* آیکون و دکمه لایک */}
                   <div className="flex items-center justify-between mb-4">
                     <span className="p-2.5 bg-indigo-50 text-indigo-600 rounded-xl group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300">
                       <HelpCircle className="w-5 h-5" />
@@ -103,7 +99,6 @@ export default function ArticlesSection() {
                     </button>
                   </div>
 
-                  {/* عنوان و توضیحات کوتاه */}
                   <h3 className="text-lg font-bold text-gray-800 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-snug mb-2">
                     {article.title}
                   </h3>
@@ -115,7 +110,6 @@ export default function ArticlesSection() {
                   )}
                 </div>
 
-                {/* فوتر کارت */}
                 <div className="pt-4 border-t border-gray-50 flex items-center justify-between text-xs font-bold text-indigo-600 group-hover:translate-x-[-4px] transition-transform">
                   <span>مطالعه مقاله</span>
                   <ArrowLeft className="w-4 h-4" />
@@ -124,7 +118,6 @@ export default function ArticlesSection() {
             );
           })}
         </div>
-
       </div>
     </section>
   );

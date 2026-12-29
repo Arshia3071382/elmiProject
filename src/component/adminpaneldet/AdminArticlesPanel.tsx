@@ -1,14 +1,16 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Trash2, Edit, X, RefreshCw, Heading1, AlignRight } from "lucide-react";
+import { Trash2, Edit, X, RefreshCw, Heading1, AlignRight, ImagePlus } from "lucide-react";
 
-export type BlockType = "title-lg" | "title-md" | "title-sm" | "paragraph";
+export type BlockType = "title-lg" | "title-md" | "title-sm" | "image" | "paragraph";
 export type TextDirection = "rtl" | "ltr";
 
 export interface IBlock {
   type: BlockType;
   content: string;
+  url?: string;
+  caption?: string;
   dir?: TextDirection;
 }
 
@@ -29,8 +31,17 @@ const BLOCK_LABELS: Record<BlockType, string> = {
   "title-lg": "تیتر بزرگ",
   "title-md": "تیتر متوسط",
   "title-sm": "تیتر کوچک",
+  image: "تصویر",
   paragraph: "پاراگراف",
 };
+
+function sanitizeSlugInput(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}-]+/gu, "")
+    .replace(/-+/g, "-");
+}
 
 export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanelProps) {
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -86,20 +97,34 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
     setSummary(article.summary || "");
     setBlocks(
       Array.isArray(article.blocks)
-        ? article.blocks.map((b) => ({ ...b, dir: b.dir || "rtl" }))
+        ? article.blocks.map((b) => ({
+            ...b,
+            dir: b.dir || "rtl",
+            url: b.url || (b.type === "image" ? b.content : ""),
+            caption: b.caption || "",
+          }))
         : []
     );
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const addBlock = (type: BlockType) => {
-    setBlocks((prev) => [...prev, { type, content: "", dir: "rtl" }]);
+    setBlocks((prev) => [
+      ...prev,
+      type === "image"
+        ? { type, content: "", url: "", caption: "", dir: "rtl" }
+        : { type, content: "", dir: "rtl" },
+    ]);
   };
 
   const updateBlock = (index: number, fields: Partial<IBlock>) => {
     setBlocks((prev) => {
       const updated = [...prev];
-      updated[index] = { ...updated[index], ...fields };
+      const next = { ...updated[index], ...fields };
+      if (next.type === "image" && fields.url !== undefined) {
+        next.content = fields.url;
+      }
+      updated[index] = next;
       return updated;
     });
   };
@@ -108,23 +133,52 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
     setBlocks((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const isValidImageUrl = (raw: string) => {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith("/")) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !slug) {
+    const cleanSlug = sanitizeSlugInput(slug).replace(/^-|-$/g, "");
+    if (!title.trim() || !cleanSlug) {
       if (onShowMessage) onShowMessage("error", "لطفاً عنوان و اسلاگ را وارد کنید");
+      return;
+    }
+
+    const hasInvalidImage = blocks.some(
+      (b) => b.type === "image" && b.url && !isValidImageUrl(b.url)
+    );
+    if (hasInvalidImage) {
+      if (onShowMessage)
+        onShowMessage("error", "لینک تصویر باید با http:// یا https:// یا / شروع شود");
       return;
     }
 
     setLoading(true);
     try {
       const method = editingId ? "PUT" : "POST";
-      const normalizedBlocks = blocks.map((b) => ({
-        ...b,
-        dir: b.dir || "rtl",
-      }));
+      const normalizedBlocks = blocks.map((b) =>
+        b.type === "image"
+          ? {
+              ...b,
+              dir: b.dir || "rtl",
+              url: (b.url || b.content || "").trim(),
+              content: (b.url || b.content || "").trim(),
+              caption: (b.caption || "").trim(),
+            }
+          : { ...b, dir: b.dir || "rtl" }
+      );
       const payload = editingId
-        ? { _id: editingId, title, slug, summary, blocks: normalizedBlocks }
-        : { title, slug, summary, blocks: normalizedBlocks };
+        ? { _id: editingId, title: title.trim(), slug: cleanSlug, summary, blocks: normalizedBlocks }
+        : { title: title.trim(), slug: cleanSlug, summary, blocks: normalizedBlocks };
 
       const res = await fetch("/api/articles", {
         method,
@@ -213,8 +267,8 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
             <input
               type="text"
               value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="مثلاً: basic-components"
+              onChange={(e) => setSlug(sanitizeSlugInput(e.target.value))}
+              placeholder="مثلاً: lorem-ipsum"
               className="w-full p-3 text-sm bg-bg border border-border rounded-xl focus:outline-none text-left"
               dir="ltr"
             />
@@ -235,13 +289,14 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
 
           <div className="pt-2">
             <label className="block text-sm font-bold text-text-primary mb-3">
-              محتوای مقاله (۳ مدل تیتر + پاراگراف + جهت نوشتار)
+              محتوای مقاله (۳ مدل تیتر + تصویر + پاراگراف + جهت نوشتار)
             </label>
 
             <div className="space-y-3">
               {blocks.map((block, index) => {
                 const currentDir: TextDirection = block.dir || "rtl";
                 const alignClass = currentDir === "ltr" ? "text-left" : "text-right";
+                const previewUrl = block.url || block.content || "";
 
                 return (
                   <div
@@ -265,6 +320,7 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
                           <option value="title-lg">تیتر بزرگ</option>
                           <option value="title-md">تیتر متوسط</option>
                           <option value="title-sm">تیتر کوچک</option>
+                          <option value="image">تصویر</option>
                           <option value="paragraph">پاراگراف</option>
                         </select>
 
@@ -293,7 +349,41 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
                       </button>
                     </div>
 
-                    {block.type === "paragraph" ? (
+                    {block.type === "image" ? (
+                      <div className="space-y-2.5">
+                        <input
+                          type="url"
+                          dir="ltr"
+                          placeholder="https://example.com/image.jpg"
+                          value={previewUrl}
+                          onChange={(e) =>
+                            updateBlock(index, { url: e.target.value, content: e.target.value })
+                          }
+                          className="w-full p-2.5 text-sm bg-surface border border-border rounded-xl focus:outline-none text-left"
+                        />
+                        <input
+                          type="text"
+                          dir={currentDir}
+                          placeholder="توضیح زیر تصویر (اختیاری)..."
+                          value={block.caption || ""}
+                          onChange={(e) =>
+                            updateBlock(index, { caption: e.target.value })
+                          }
+                          className={`w-full p-2.5 text-xs bg-surface border border-border rounded-xl focus:outline-none ${alignClass}`}
+                        />
+                        {isValidImageUrl(previewUrl) && (
+                          <div className="overflow-hidden rounded-xl border border-border bg-surface max-h-52 flex items-center justify-center">
+                            <img
+                              src={previewUrl}
+                              alt={block.caption || `تصویر ${index + 1}`}
+                              referrerPolicy="no-referrer"
+                              className="max-h-52 w-auto object-contain"
+                              loading="lazy"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ) : block.type === "paragraph" ? (
                       <textarea
                         rows={3}
                         dir={currentDir}
@@ -321,7 +411,7 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
               })}
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mt-3">
               <button
                 type="button"
                 onClick={() => addBlock("title-lg")}
@@ -351,8 +441,17 @@ export default function AdminArticlesPanel({ onShowMessage }: AdminArticlesPanel
 
               <button
                 type="button"
-                onClick={() => addBlock("paragraph")}
+                onClick={() => addBlock("image")}
                 className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors"
+              >
+                <ImagePlus className="w-4 h-4 text-primary" />
+                <span>تصویر</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => addBlock("paragraph")}
+                className="flex items-center justify-center gap-1.5 py-2.5 px-2 bg-surface hover:bg-bg border border-border text-xs font-bold rounded-xl transition-colors col-span-2 sm:col-span-1"
               >
                 <AlignRight className="w-4 h-4 text-secondary" />
                 <span>پاراگراف</span>

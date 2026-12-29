@@ -1,11 +1,13 @@
 import mongoose, { Schema, Document } from "mongoose";
 
-export type BlockType = "title-lg" | "title-md" | "title-sm" | "paragraph";
+export type BlockType = "title-lg" | "title-md" | "title-sm" | "image" | "paragraph";
 export type TextDirection = "rtl" | "ltr";
 
 export interface IBlock {
   type: BlockType;
   content: string;
+  url?: string;
+  caption?: string;
   dir?: TextDirection;
 }
 
@@ -24,11 +26,13 @@ const BlockSchema = new Schema<IBlock>(
   {
     type: {
       type: String,
-      enum: ["title-lg", "title-md", "title-sm", "paragraph"],
+      enum: ["title-lg", "title-md", "title-sm", "image", "paragraph"],
       required: true,
       default: "paragraph",
     },
-    content: { type: String, required: true },
+    content: { type: String, default: "" },
+    url: { type: String, default: "" },
+    caption: { type: String, default: "" },
     dir: {
       type: String,
       enum: ["rtl", "ltr"],

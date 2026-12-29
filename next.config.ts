@@ -10,6 +10,7 @@ const nextConfig = {
       bodySizeLimit: "500mb",
     },
   },
+
   images: {
     remotePatterns: [
       {
@@ -25,6 +26,16 @@ const nextConfig = {
         hostname: "wizokzzmzlxwobjycaqt.supabase.co",
       },
     ],
+  },
+
+  async redirects() {
+    return [
+      {
+        source: "/curiosity",
+        destination: "/articles",
+        permanent: true,
+      },
+    ];
   },
 };
 

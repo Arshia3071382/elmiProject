@@ -21,7 +21,6 @@ export default function CuriosityPage() {
   const [loading, setLoading] = useState(true);
   const [likedIds, setLikedIds] = useState<string[]>([]);
 
-  // Load likes from localStorage
   useEffect(() => {
     try {
       const savedLikes = localStorage.getItem(LOCAL_STORAGE_KEY);
@@ -33,7 +32,6 @@ export default function CuriosityPage() {
     }
   }, []);
 
-  // Fetch articles
   useEffect(() => {
     fetch("/api/articles", {
       cache: "no-store",
@@ -57,7 +55,6 @@ export default function CuriosityPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  // Handle like
   const handleLike = async (e: React.MouseEvent, id: string) => {
     e.preventDefault();
     if (likedIds.includes(id)) return;
@@ -80,7 +77,6 @@ export default function CuriosityPage() {
   return (
     <main className="py-16 min-h-screen mt-10 sm:mt-20 bg-bg font-[iranSans-r] text-text-primary" dir="rtl">
       <Container>
-        {/* Header */}
         <div className="text-center max-w-2xl mx-auto mb-12">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-secondary/10 text-secondary text-xs font-bold rounded-full mb-4 border border-secondary/20">
             <Compass className="w-4 h-4 text-secondary" />
@@ -94,7 +90,6 @@ export default function CuriosityPage() {
           </p>
         </div>
 
-        {/* Loading */}
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3, 4, 5, 6].map((i) => (
@@ -106,7 +101,6 @@ export default function CuriosityPage() {
             <p className="text-text-secondary text-sm font-medium">هنوز موضوعی اضافه نشده است.</p>
           </div>
         ) : (
-          /* Articles Grid */
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {articles.map((article) => {
               const isLiked = likedIds.includes(article._id);
@@ -114,11 +108,10 @@ export default function CuriosityPage() {
               return (
                 <Link
                   key={article._id}
-                  href={`/articles/${article.slug}`}
+                  href={`/articles/${encodeURIComponent(article.slug)}`}
                   className="group bg-surface rounded-2xl p-6 border border-border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between relative overflow-hidden text-right"
                 >
                   <div>
-                    {/* Icon and Like */}
                     <div className="flex items-center justify-between mb-4">
                       <span className="p-2.5 bg-secondary/10 text-secondary rounded-xl group-hover:bg-secondary group-hover:text-text-invert transition-colors duration-300">
                         <HelpCircle className="w-5 h-5" />
@@ -137,12 +130,10 @@ export default function CuriosityPage() {
                       </button>
                     </div>
 
-                    {/* Title */}
                     <h2 className="text-lg font-[iranBold] text-primary group-hover:text-secondary transition-colors line-clamp-2 leading-snug mb-2 text-right">
                       {article.title}
                     </h2>
 
-                    {/* Summary */}
                     {article.summary && (
                       <p className="text-text-secondary text-xs leading-relaxed line-clamp-3 mb-4 text-right">
                         {article.summary}
@@ -150,7 +141,6 @@ export default function CuriosityPage() {
                     )}
                   </div>
 
-                  {/* Footer */}
                   <div className="pt-4 border-t border-border flex items-center justify-between text-xs font-bold text-secondary group-hover:-translate-x-1 transition-transform">
                     <span>ورود به این موضوع</span>
                     <ArrowLeft className="w-4 h-4" />

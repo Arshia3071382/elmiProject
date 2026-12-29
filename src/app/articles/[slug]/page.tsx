@@ -9,6 +9,7 @@ import Article, {
   TextDirection,
 } from "./../../../../models/Article";
 import Container from "@/component/Container";
+import { ArticleImage } from "./ArticleImage";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,39 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+function normalizeSlugQuery(input: string): string {
+  return input
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}-]+/gu, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 async function getArticle(slug: string) {
   try {
     await dbConnect();
-    const decodedSlug = decodeURIComponent(slug);
+    let decodedSlug = slug;
+    try {
+      decodedSlug = decodeURIComponent(slug);
+    } catch {
+      decodedSlug = slug;
+    }
+
+    const candidates = Array.from(
+      new Set(
+        [
+          slug,
+          decodedSlug,
+          normalizeSlugQuery(slug),
+          normalizeSlugQuery(decodedSlug),
+        ].filter(Boolean),
+      ),
+    );
+
     const article = await Article.findOne({
-      $or: [{ slug: slug }, { slug: decodedSlug }],
+      slug: { $in: candidates },
     }).lean<IArticle>();
 
     if (!article) return null;
@@ -43,6 +71,18 @@ function truncateUrl(url: string, maxLength: number = 40): string {
   if (!url) return "";
   if (url.length <= maxLength) return url;
   return `${url.substring(0, 20)}...${url.substring(url.length - 15)}`;
+}
+
+function isSafeImageSrc(src: string): boolean {
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
 
 export default async function ArticleDetailsPage({ params }: PageProps) {
@@ -70,11 +110,11 @@ export default async function ArticleDetailsPage({ params }: PageProps) {
         <div className="max-w-3xl mx-auto w-full text-right">
           <div className="mb-8">
             <Link
-              href="/curiosity"
+              href="/articles"
               className="inline-flex items-center gap-2 text-sm font-bold text-text-secondary hover:text-secondary transition-colors"
             >
               <ArrowRight className="w-4 h-4" />
-              <span>بازگشت به ایستگاه کنجکاوی</span>
+              <span>بازگشت به لیست مقالات</span>
             </Link>
           </div>
 
@@ -108,7 +148,8 @@ export default async function ArticleDetailsPage({ params }: PageProps) {
             {article.blocks && article.blocks.length > 0 ? (
               article.blocks.map((block: IBlock, index: number) => {
                 const blockDir: TextDirection = block.dir || "rtl";
-                const alignClass = blockDir === "ltr" ? "text-left" : "text-right";
+                const alignClass =
+                  blockDir === "ltr" ? "text-left" : "text-right";
 
                 if (block.type === "title-lg") {
                   return (
@@ -143,6 +184,22 @@ export default async function ArticleDetailsPage({ params }: PageProps) {
                     >
                       {block.content}
                     </h4>
+                  );
+                }
+
+                if (block.type === "image") {
+                  const src = (block.url || block.content || "").trim();
+                  if (!isSafeImageSrc(src)) return null;
+
+                  return (
+                    <ArticleImage
+                      key={index}
+                      src={src}
+                      alt={article.title}
+                      caption={block.caption}
+                      dir={blockDir}
+                      alignClass={alignClass}
+                    />
                   );
                 }
 
